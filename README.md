@@ -111,8 +111,8 @@ Como o GitHub Pages não armazena dados, os comentários e as fotos usam um proj
 Supabase. Para ativar o serviço:
 
 1. Crie um projeto Supabase e execute `supabase/schema.sql` no SQL Editor. Se os
-   comentários já estiverem ativos, execute o arquivo novamente para adicionar a
-   coluna de avatar e configurar o bucket público `comment-avatars`.
+   comentários já estiverem ativos, execute o arquivo novamente para adicionar
+   suporte a avatares, respostas, curtidas e paginação.
 2. Preencha a URL do projeto e a chave pública `anon`/`publishable` em
    `display/comments-config.js`.
 3. Publique novamente o site.
@@ -122,8 +122,12 @@ permite leitura e envio anônimo, mas não edição ou remoção pelos visitante
 As fotos também são públicas, limitadas a PNG, JPG ou WebP de até 2 MB. O nome e
 o caminho da foto são lembrados em cookies nesse navegador por um ano; o arquivo
 fica no Storage do Supabase. O responsável pode moderar os comentários pelo
-painel Supabase. Há limites de tamanho; para uma página pública com muito tráfego,
-pode ser necessário acrescentar proteção contra spam e abuso de uploads.
+painel Supabase. Comentários principais são exibidos 15 por página, ordenados
+por curtidas e data; respostas são limitadas a um nível, mostram três itens e
+podem ser expandidas. Curtidas anônimas podem ser desfeitas e são lembradas por
+navegador; limpar os dados locais ou trocar de navegador permite votar novamente.
+Há limites de tamanho; para uma página pública com muito tráfego, pode ser
+necessário acrescentar proteção contra spam e abuso de uploads.
 
 ## Escopo e segurança
 

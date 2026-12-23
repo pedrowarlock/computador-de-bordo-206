@@ -1,6 +1,6 @@
 import { alerts } from "./alerts.js";
 import { alertTranslations } from "./alert-translations.js";
-import "./comments.js?v=3";
+import "./comments.js?v=4";
 
 const pixPayloadResponse = await fetch("./assets/pix-payload.txt");
 if (!pixPayloadResponse.ok) {

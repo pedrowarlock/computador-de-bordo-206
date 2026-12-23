@@ -9,8 +9,8 @@
       content="Simulador de computador de bordo de três linhas para Peugeot 206."
     >
     <title>Computador de bordo 206 — simulador</title>
-    <link rel="stylesheet" href="./style.css?v=50">
-    <script type="module" src="./app.js?v=20"></script>
+    <link rel="stylesheet" href="./style.css?v=51">
+    <script type="module" src="./app.js?v=21"></script>
   </head>
   <body>
     <main class="app">
@@ -129,6 +129,9 @@
             <p class="comments-intro">
               Comentários e fotos são públicos. Após comentar, seu nome e a
               referência da foto ficam salvos neste navegador por um ano.
+              Comentários podem ser curtidos e respondidos; as respostas aparecem
+              abaixo de cada comentário. Curtidas são anônimas e lembradas neste
+              navegador.
             </p>
             <form id="comment-form" class="comment-form">
               <label>
@@ -173,6 +176,16 @@
               Carregando comentários...
             </p>
             <div id="comments-list" class="comments-list"></div>
+            <nav
+              id="comments-pagination"
+              class="comments-pagination"
+              aria-label="Paginação dos comentários"
+              hidden
+            >
+              <button type="button" id="comments-previous">Anterior</button>
+              <span id="comments-page-status"></span>
+              <button type="button" id="comments-next">Próxima</button>
+            </nav>
           </section>
         </div>
 

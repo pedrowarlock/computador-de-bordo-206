@@ -9,12 +9,21 @@ const avatarPreviewStatus = document.querySelector("#comment-avatar-preview-stat
 const submitButton = document.querySelector("#comment-submit");
 const commentsStatus = document.querySelector("#comments-status");
 const commentsList = document.querySelector("#comments-list");
+const pagination = document.querySelector("#comments-pagination");
+const previousPageButton = document.querySelector("#comments-previous");
+const nextPageButton = document.querySelector("#comments-next");
+const pageStatus = document.querySelector("#comments-page-status");
 
 const nameCookie = "psa206-comment-name";
 const avatarCookie = "psa206-comment-avatar";
 const cookiePath = new URL(".", window.location.href).pathname;
 const cookieLifetime = 60 * 60 * 24 * 365;
 const maxAvatarSize = 2 * 1024 * 1024;
+const pageSize = 15;
+const replyPreviewLimit = 3;
+const maxRestRows = 1000;
+const voterIdStorageKey = "psa206-comment-voter-id";
+const likedIdsStorageKey = "psa206-liked-comment-ids";
 const avatarTypes = new Map([
   ["image/jpeg", "jpg"],
   ["image/png", "png"],
@@ -22,6 +31,8 @@ const avatarTypes = new Map([
 ]);
 const avatarPathPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const defaultAvatarUrl = new URL("./assets/default-avatar.svg", import.meta.url).href;
 
 function readCookie(name) {
@@ -86,7 +97,6 @@ function createSupabaseConfiguration() {
     anonKey,
     avatarBucket,
     origin: parsedUrl.origin,
-    commentsEndpoint: new URL("/rest/v1/comments", parsedUrl.origin),
   };
 }
 
@@ -112,7 +122,104 @@ try {
   configurationError = error;
 }
 
+class SupabaseRequestError extends Error {
+  constructor(status, details) {
+    super(`Supabase respondeu HTTP ${status}${details ? `: ${details}` : ""}`);
+    this.name = "SupabaseRequestError";
+    this.status = status;
+    this.details = details;
+  }
+}
+
+function apiEndpoint(path) {
+  return new URL(`/rest/v1/${path}`, supabase.origin);
+}
+
+async function requestSupabase(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: {
+      apikey: supabase.anonKey,
+      ...options.headers,
+    },
+  });
+
+  if (!response.ok) {
+    const details = await response.text();
+    throw new SupabaseRequestError(response.status, details);
+  }
+
+  return response;
+}
+
+function requiresSchemaUpdate(error) {
+  if (error instanceof Error && error.cause) {
+    return requiresSchemaUpdate(error.cause);
+  }
+  if (!(error instanceof SupabaseRequestError)) {
+    return false;
+  }
+
+  const details = error.details.toLowerCase();
+  return ["42703", "42p01", "42883", "pgrst202", "pgrst205"].some((code) =>
+    details.includes(code)
+  ) || (
+    /comments_with_like_counts|top_comment_replies|comment_reply_counts|set_comment_like|avatar_path|parent_id/
+      .test(details)
+    && /does not exist|could not find|permission denied/.test(details)
+  );
+}
+
+function schemaUpdateMessage() {
+  return "O Supabase precisa ser atualizado. Execute supabase/schema.sql no SQL Editor e recarregue a página.";
+}
+
+function readLikeIdentity() {
+  const storedClientId = localStorage.getItem(voterIdStorageKey);
+  let clientId = storedClientId;
+  if (!clientId || !uuidPattern.test(clientId)) {
+    clientId = crypto.randomUUID();
+    localStorage.setItem(voterIdStorageKey, clientId);
+    localStorage.removeItem(likedIdsStorageKey);
+  }
+
+  const storedLikedIds = localStorage.getItem(likedIdsStorageKey);
+  if (!storedLikedIds) {
+    return { clientId, likedIds: new Set() };
+  }
+
+  const parsedLikedIds = JSON.parse(storedLikedIds);
+  if (
+    !Array.isArray(parsedLikedIds)
+    || parsedLikedIds.some((id) => typeof id !== "string" || !uuidPattern.test(id))
+  ) {
+    throw new Error("A lista local de curtidas está inválida.");
+  }
+
+  return { clientId, likedIds: new Set(parsedLikedIds) };
+}
+
+let clientId;
+let likedCommentIds = new Set();
+let clientIdentityError;
+try {
+  ({ clientId, likedIds: likedCommentIds } = readLikeIdentity());
+} catch (error) {
+  console.error("Não foi possível preparar as curtidas neste navegador.", error);
+  clientIdentityError = error;
+}
+
 let previewObjectUrl;
+let currentPage = 1;
+let currentComments = [];
+let topRepliesByParent = new Map();
+let replyCountsByParent = new Map();
+let expandedRepliesByParent = new Map();
+let expandedReplyIds = new Set();
+let replyFormOpenFor;
+let totalTopLevelComments = 0;
+let loadSequence = 0;
+let schemaUpdateRequired = false;
 
 function clearObjectUrl() {
   if (previewObjectUrl) {
@@ -186,38 +293,22 @@ avatarInput.addEventListener("change", () => {
   commentsStatus.textContent = "";
 });
 
-function requestSupabase(path, options = {}) {
-  return fetch(path, {
-    ...options,
-    headers: {
-      apikey: supabase.anonKey,
-      ...options.headers,
-    },
-  }).then(async (response) => {
-    if (!response.ok) {
-      const details = await response.text();
-      throw new Error(
-        `Supabase respondeu HTTP ${response.status}${details ? `: ${details}` : ""}`,
-      );
-    }
-    return response;
-  });
+function publicAvatarUrlForComment(comment) {
+  if (comment.avatar_path === null || comment.avatar_path === undefined) {
+    return defaultAvatarUrl;
+  }
+  if (
+    typeof comment.avatar_path !== "string"
+    || !avatarPathPattern.test(comment.avatar_path)
+  ) {
+    throw new Error("O Supabase retornou um caminho de foto inválido.");
+  }
+  return publicAvatarUrl(comment.avatar_path);
 }
 
 function createCommentAvatar(comment) {
   const avatar = document.createElement("div");
   avatar.className = "comment-avatar";
-
-  let avatarUrl = defaultAvatarUrl;
-  if (comment.avatar_path !== null && comment.avatar_path !== undefined) {
-    if (
-      typeof comment.avatar_path !== "string"
-      || !avatarPathPattern.test(comment.avatar_path)
-    ) {
-      throw new Error("O Supabase retornou um caminho de foto inválido.");
-    }
-    avatarUrl = publicAvatarUrl(comment.avatar_path);
-  }
 
   const image = document.createElement("img");
   image.alt = "";
@@ -229,22 +320,320 @@ function createCommentAvatar(comment) {
       image.src = defaultAvatarUrl;
     }
   });
-  image.src = avatarUrl;
+  image.src = publicAvatarUrlForComment(comment);
   avatar.append(image);
   return avatar;
 }
 
-function createCommentElement(comment) {
+function validateComment(comment) {
   if (
-    typeof comment.name !== "string"
+    typeof comment.id !== "string"
+    || !uuidPattern.test(comment.id)
+    || typeof comment.name !== "string"
     || typeof comment.message !== "string"
     || typeof comment.created_at !== "string"
+    || !Number.isInteger(comment.like_count)
+    || comment.like_count < 0
   ) {
     throw new Error("O Supabase retornou um comentário inválido.");
   }
 
+  if (Number.isNaN(new Date(comment.created_at).getTime())) {
+    throw new Error("O Supabase retornou uma data de comentário inválida.");
+  }
+}
+
+function restSelect(endpoint, params, options) {
+  endpoint.search = new URLSearchParams(params).toString();
+  return requestSupabase(endpoint, options);
+}
+
+async function fetchTopLevelComments(page) {
+  const endpoint = apiEndpoint("comments_with_like_counts");
+  const response = await restSelect(endpoint, {
+    select: "id,name,message,avatar_path,parent_id,created_at,like_count",
+    parent_id: "is.null",
+    order: "like_count.desc,created_at.desc",
+    limit: String(pageSize),
+    offset: String((page - 1) * pageSize),
+  }, {
+    headers: { Prefer: "count=exact" },
+  });
+  const totalMatch = response.headers.get("Content-Range")?.match(/\/(\d+)$/);
+  if (!totalMatch) {
+    throw new Error("O Supabase não informou a quantidade total de comentários.");
+  }
+
+  const comments = await response.json();
+  if (!Array.isArray(comments)) {
+    throw new Error("O Supabase retornou uma lista de comentários inválida.");
+  }
+  comments.forEach(validateComment);
+  return { comments, total: Number(totalMatch[1]) };
+}
+
+async function fetchTopReplies(parentIds) {
+  if (parentIds.length === 0) {
+    return [];
+  }
+
+  const endpoint = apiEndpoint("top_comment_replies");
+  const response = await restSelect(endpoint, {
+    select: "id,name,message,avatar_path,parent_id,created_at,like_count,reply_rank",
+    parent_id: `in.(${parentIds.join(",")})`,
+    order: "parent_id.asc,reply_rank.asc",
+    limit: String(parentIds.length * replyPreviewLimit),
+  });
+  const replies = await response.json();
+  if (!Array.isArray(replies)) {
+    throw new Error("O Supabase retornou uma lista de respostas inválida.");
+  }
+  replies.forEach(validateComment);
+  return replies;
+}
+
+async function fetchReplyCounts(parentIds) {
+  if (parentIds.length === 0) {
+    return [];
+  }
+
+  const endpoint = apiEndpoint("comment_reply_counts");
+  const response = await restSelect(endpoint, {
+    select: "parent_id,reply_count",
+    parent_id: `in.(${parentIds.join(",")})`,
+  });
+  const counts = await response.json();
+  if (
+    !Array.isArray(counts)
+    || counts.some((item) =>
+      typeof item.parent_id !== "string"
+      || !Number.isInteger(item.reply_count)
+      || item.reply_count < 0
+    )
+  ) {
+    throw new Error("O Supabase retornou quantidades de respostas inválidas.");
+  }
+  return counts;
+}
+
+async function fetchAllReplies(parentId) {
+  const replies = [];
+  let offset = 0;
+
+  while (true) {
+    const endpoint = apiEndpoint("comments_with_like_counts");
+    const response = await restSelect(endpoint, {
+      select: "id,name,message,avatar_path,parent_id,created_at,like_count",
+      parent_id: `eq.${parentId}`,
+      order: "like_count.desc,created_at.desc",
+      limit: String(maxRestRows),
+      offset: String(offset),
+    });
+    const batch = await response.json();
+    if (!Array.isArray(batch)) {
+      throw new Error("O Supabase retornou uma lista de respostas inválida.");
+    }
+    batch.forEach(validateComment);
+    replies.push(...batch);
+
+    if (batch.length < maxRestRows) {
+      return replies;
+    }
+    offset += batch.length;
+  }
+}
+
+function groupByParent(replies) {
+  const grouped = new Map();
+  for (const reply of replies) {
+    const siblings = grouped.get(reply.parent_id) ?? [];
+    siblings.push(reply);
+    grouped.set(reply.parent_id, siblings);
+  }
+  return grouped;
+}
+
+async function loadComments(page = currentPage, { quiet = false } = {}) {
+  const sequence = ++loadSequence;
+  const requestedPage = Math.max(1, Math.floor(page));
+  if (!quiet) {
+    commentsStatus.textContent = "Carregando comentários...";
+  }
+
+  const { comments, total } = await fetchTopLevelComments(requestedPage);
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  if (requestedPage > pageCount) {
+    return loadComments(pageCount, { quiet: true });
+  }
+
+  const parentIds = comments.map((comment) => comment.id);
+  const [topReplies, replyCounts] = await Promise.all([
+    fetchTopReplies(parentIds),
+    fetchReplyCounts(parentIds),
+  ]);
+  const expandedIdsOnPage = comments
+    .filter((comment) => expandedReplyIds.has(comment.id))
+    .map((comment) => comment.id);
+  const expandedReplies = await Promise.all(
+    expandedIdsOnPage.map(async (id) => [id, await fetchAllReplies(id)]),
+  );
+
+  if (sequence !== loadSequence) {
+    return;
+  }
+
+  currentPage = requestedPage;
+  currentComments = comments;
+  totalTopLevelComments = total;
+  topRepliesByParent = groupByParent(topReplies);
+  replyCountsByParent = new Map(
+    replyCounts.map(({ parent_id, reply_count }) => [parent_id, reply_count]),
+  );
+  expandedRepliesByParent = new Map(expandedReplies);
+  renderComments();
+
+  if (!quiet) {
+    commentsStatus.textContent = total === 0
+      ? "Ainda não há comentários."
+      : `${total} comentário${total === 1 ? "" : "s"}, ordenados por curtidas.`;
+  }
+}
+
+function createLikeControls(comment, isReply) {
+  const actions = document.createElement("div");
+  actions.className = "comment-actions";
+
+  const liked = likedCommentIds.has(comment.id);
+  const likeButton = document.createElement("button");
+  likeButton.type = "button";
+  likeButton.className = "comment-like-button";
+  likeButton.textContent = liked ? "Curtido" : "Curtir";
+  likeButton.setAttribute("aria-pressed", String(liked));
+  likeButton.setAttribute(
+    "aria-label",
+    `${liked ? "Descurtir" : "Curtir"} ${isReply ? "resposta" : "comentário"}`,
+  );
+  likeButton.disabled = !clientId;
+  if (clientIdentityError) {
+    likeButton.title = "Ative o armazenamento local para usar curtidas.";
+  }
+  likeButton.addEventListener("click", async () => {
+    likeButton.disabled = true;
+    try {
+      await toggleLike(comment);
+    } catch (error) {
+      console.error("Não foi possível atualizar a curtida.", error);
+      commentsStatus.textContent = requiresSchemaUpdate(error)
+        ? schemaUpdateMessage()
+        : "Não foi possível atualizar a curtida. Tente novamente.";
+    } finally {
+      likeButton.disabled = !clientId;
+    }
+  });
+
+  const count = document.createElement("span");
+  count.className = "comment-like-count";
+  count.textContent = `${comment.like_count} curtida${comment.like_count === 1 ? "" : "s"}`;
+  actions.append(likeButton, count);
+
+  if (!isReply) {
+    const replyButton = document.createElement("button");
+    replyButton.type = "button";
+    replyButton.className = "comment-reply-button";
+    replyButton.textContent = replyFormOpenFor === comment.id ? "Cancelar" : "Responder";
+    replyButton.addEventListener("click", () => {
+      replyFormOpenFor = replyFormOpenFor === comment.id ? undefined : comment.id;
+      renderComments();
+      if (replyFormOpenFor) {
+        commentsList.querySelector(`#reply-message-${comment.id}`)?.focus();
+      }
+    });
+    actions.append(replyButton);
+  }
+
+  return actions;
+}
+
+function createReplyForm(parentComment) {
+  const replyForm = document.createElement("form");
+  replyForm.className = "reply-form";
+
+  const nameLabel = document.createElement("label");
+  nameLabel.textContent = "Nome";
+  const replyName = document.createElement("input");
+  replyName.type = "text";
+  replyName.maxLength = 50;
+  replyName.required = true;
+  replyName.value = nameInput.value.trim() || readCookie(nameCookie) || "";
+  nameLabel.append(replyName);
+
+  const messageLabel = document.createElement("label");
+  messageLabel.textContent = "Resposta";
+  const replyMessage = document.createElement("textarea");
+  replyMessage.id = `reply-message-${parentComment.id}`;
+  replyMessage.rows = 2;
+  replyMessage.maxLength = 1000;
+  replyMessage.required = true;
+  messageLabel.append(replyMessage);
+
+  const replySubmit = document.createElement("button");
+  replySubmit.type = "submit";
+  replySubmit.textContent = "Enviar resposta";
+  const replyStatus = document.createElement("p");
+  replyStatus.className = "reply-form-status";
+  replyStatus.setAttribute("role", "status");
+  replyStatus.setAttribute("aria-live", "polite");
+  replyForm.append(nameLabel, messageLabel, replySubmit, replyStatus);
+
+  replyForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const name = replyName.value.trim();
+    const message = replyMessage.value.trim();
+    if (!name || name.length > 50 || !message || message.length > 1000) {
+      replyStatus.textContent = "Informe um nome e uma resposta de até 1000 caracteres.";
+      return;
+    }
+
+    replySubmit.disabled = true;
+    try {
+      await publishComment({
+        name,
+        message,
+        parentId: parentComment.id,
+        avatarPath: rememberedAvatarPath || null,
+      });
+    } catch (error) {
+      console.error("Não foi possível publicar a resposta.", error);
+      replyStatus.textContent = requiresSchemaUpdate(error)
+        ? schemaUpdateMessage()
+        : "Não foi possível enviar a resposta. Tente novamente.";
+      replySubmit.disabled = false;
+      return;
+    }
+
+    const profileSaved = saveProfile(name, rememberedAvatarPath);
+    replyFormOpenFor = undefined;
+    expandedReplyIds.add(parentComment.id);
+    commentsStatus.textContent = "Resposta publicada. Atualizando...";
+    try {
+      await loadComments(currentPage, { quiet: true });
+      commentsStatus.textContent = profileSaved
+        ? "Resposta publicada."
+        : "Resposta publicada, mas não foi possível salvar o perfil neste navegador.";
+    } catch (error) {
+      console.error("A resposta foi salva, mas a lista não foi atualizada.", error);
+      commentsStatus.textContent =
+        "Resposta salva. Recarregue a página para atualizar as respostas.";
+    }
+  });
+
+  return replyForm;
+}
+
+function createCommentElement(comment, isReply = false) {
+  validateComment(comment);
   const article = document.createElement("article");
-  article.className = "comment-entry";
+  article.className = isReply ? "comment-entry comment-reply" : "comment-entry";
 
   const authorContent = document.createElement("div");
   authorContent.className = "comment-entry-content";
@@ -255,10 +644,6 @@ function createCommentElement(comment) {
   author.textContent = comment.name;
 
   const date = new Date(comment.created_at);
-  if (Number.isNaN(date.getTime())) {
-    throw new Error("O Supabase retornou uma data de comentário inválida.");
-  }
-
   const timestamp = document.createElement("time");
   timestamp.dateTime = date.toISOString();
   timestamp.textContent = new Intl.DateTimeFormat("pt-BR", {
@@ -269,34 +654,150 @@ function createCommentElement(comment) {
   const message = document.createElement("p");
   message.textContent = comment.message;
   heading.append(author, timestamp);
-  authorContent.append(heading, message);
+  authorContent.append(heading, message, createLikeControls(comment, isReply));
   article.append(createCommentAvatar(comment), authorContent);
+
+  if (!isReply) {
+    const replyCount = replyCountsByParent.get(comment.id) ?? 0;
+    if (replyCount > 0) {
+      const isExpanded = expandedReplyIds.has(comment.id);
+      const replies = isExpanded
+        ? expandedRepliesByParent.get(comment.id) ?? []
+        : topRepliesByParent.get(comment.id) ?? [];
+      const replyList = document.createElement("div");
+      replyList.className = "comment-replies";
+      replyList.append(...replies.map((reply) => createCommentElement(reply, true)));
+
+      if (replyCount > replyPreviewLimit) {
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "comment-replies-toggle";
+        toggle.textContent = isExpanded
+          ? "Ocultar respostas"
+          : `Ver mais ${replyCount - replyPreviewLimit} resposta${replyCount - replyPreviewLimit === 1 ? "" : "s"}`;
+        toggle.addEventListener("click", async () => {
+          if (isExpanded) {
+            expandedReplyIds.delete(comment.id);
+            expandedRepliesByParent.delete(comment.id);
+            renderComments();
+            return;
+          }
+
+          expandedReplyIds.add(comment.id);
+          commentsStatus.textContent = "Carregando respostas...";
+          try {
+            await loadComments(currentPage, { quiet: true });
+            commentsStatus.textContent = "Respostas carregadas.";
+          } catch (error) {
+            console.error("Não foi possível carregar todas as respostas.", error);
+            commentsStatus.textContent = requiresSchemaUpdate(error)
+              ? schemaUpdateMessage()
+              : "Não foi possível carregar as respostas. Tente novamente.";
+          }
+        });
+        replyList.append(toggle);
+      }
+      authorContent.append(replyList);
+    }
+
+    if (replyFormOpenFor === comment.id) {
+      authorContent.append(createReplyForm(comment));
+    }
+  }
+
   return article;
 }
 
-async function loadComments(quiet = false) {
-  const endpoint = new URL(supabase.commentsEndpoint);
-  endpoint.search = new URLSearchParams({
-    select: "name,message,created_at,avatar_path",
-    order: "created_at.desc",
-    limit: "50",
-  }).toString();
+function renderComments() {
+  commentsList.replaceChildren(
+    ...currentComments.map((comment) => createCommentElement(comment)),
+  );
 
-  if (!quiet) {
-    commentsStatus.textContent = "Carregando comentários...";
-  }
-  const response = await requestSupabase(endpoint);
-  const comments = await response.json();
-  if (!Array.isArray(comments)) {
-    throw new Error("O Supabase retornou uma lista de comentários inválida.");
+  const pageCount = Math.max(1, Math.ceil(totalTopLevelComments / pageSize));
+  pagination.hidden = pageCount <= 1;
+  previousPageButton.disabled = currentPage <= 1;
+  nextPageButton.disabled = currentPage >= pageCount;
+  pageStatus.textContent = `Página ${currentPage} de ${pageCount}`;
+}
+
+function setLikedCommentIds(nextIds) {
+  localStorage.setItem(likedIdsStorageKey, JSON.stringify([...nextIds]));
+}
+
+async function toggleLike(comment) {
+  if (!clientId) {
+    throw clientIdentityError ?? new Error("Curtidas indisponíveis neste navegador.");
   }
 
-  commentsList.replaceChildren(...comments.map(createCommentElement));
-  if (!quiet) {
-    commentsStatus.textContent = comments.length === 0
-      ? "Ainda não há comentários."
-      : `${comments.length} comentário${comments.length === 1 ? "" : "s"}.`;
+  const nextIds = new Set(likedCommentIds);
+  const willLike = !nextIds.has(comment.id);
+  if (willLike) {
+    nextIds.add(comment.id);
+  } else {
+    nextIds.delete(comment.id);
   }
+
+  setLikedCommentIds(nextIds);
+  let result;
+  try {
+    const response = await requestSupabase(apiEndpoint("rpc/set_comment_like"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_comment_id: comment.id,
+        p_client_id: clientId,
+        p_liked: willLike,
+      }),
+    });
+    result = await response.json();
+    if (
+      !result
+      || !Number.isInteger(result.like_count)
+      || result.like_count < 0
+      || typeof result.liked !== "boolean"
+    ) {
+      throw new Error("O Supabase retornou um resultado de curtida inválido.");
+    }
+  } catch (error) {
+    try {
+      setLikedCommentIds(likedCommentIds);
+    } catch (storageError) {
+      console.error("Não foi possível restaurar o estado local das curtidas.", storageError);
+    }
+    throw error;
+  }
+
+  const updatedIds = new Set(likedCommentIds);
+  if (result.liked) {
+    updatedIds.add(comment.id);
+  } else {
+    updatedIds.delete(comment.id);
+  }
+  setLikedCommentIds(updatedIds);
+  likedCommentIds = updatedIds;
+
+  for (const replies of expandedRepliesByParent.values()) {
+    const updatedReply = replies.find((reply) => reply.id === comment.id);
+    if (updatedReply) {
+      updatedReply.like_count = result.like_count;
+      replies.sort(compareByLikesAndDate);
+    }
+  }
+
+  commentsStatus.textContent = "Atualizando a ordem dos comentários...";
+  try {
+    await loadComments(currentPage, { quiet: true });
+    commentsStatus.textContent = "Curtida atualizada.";
+  } catch (error) {
+    console.error("A curtida foi salva, mas a lista não foi atualizada.", error);
+    commentsStatus.textContent =
+      "Curtida salva. Recarregue a página para atualizar a ordem.";
+  }
+}
+
+function compareByLikesAndDate(left, right) {
+  return right.like_count - left.like_count
+    || new Date(right.created_at) - new Date(left.created_at);
 }
 
 async function uploadAvatar(file) {
@@ -318,12 +819,72 @@ async function uploadAvatar(file) {
   return path;
 }
 
+async function publishComment({ name, message, parentId, avatarPath, avatarFile }) {
+  let uploadedAvatar = false;
+  if (avatarFile) {
+    avatarPath = await uploadAvatar(avatarFile);
+    uploadedAvatar = true;
+  }
+
+  try {
+    await requestSupabase(apiEndpoint("comments"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify({
+        name,
+        message,
+        avatar_path: avatarPath ?? null,
+        parent_id: parentId ?? null,
+      }),
+    });
+  } catch (error) {
+    if (uploadedAvatar) {
+      throw new Error(
+        `A foto foi enviada, mas o comentário não foi salvo e pode ter ficado sem uso. ${error.message}`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
+
+  return avatarPath ?? null;
+}
+
+function showLoadError(error) {
+  console.error("Não foi possível carregar os comentários.", error);
+  if (requiresSchemaUpdate(error)) {
+    schemaUpdateRequired = true;
+    submitButton.disabled = true;
+    commentsStatus.textContent = schemaUpdateMessage();
+    return;
+  }
+  submitButton.disabled = false;
+  commentsStatus.textContent =
+    "Não foi possível carregar os comentários. Tente recarregar a página.";
+}
+
+previousPageButton.addEventListener("click", () => {
+  expandedReplyIds.clear();
+  expandedRepliesByParent.clear();
+  loadComments(currentPage - 1).catch(showLoadError);
+});
+
+nextPageButton.addEventListener("click", () => {
+  expandedReplyIds.clear();
+  expandedRepliesByParent.clear();
+  loadComments(currentPage + 1).catch(showLoadError);
+});
+
 if (!supabase) {
   submitButton.disabled = true;
   commentsStatus.textContent = configurationError
     ? "Configuração inválida. Revise a URL, o bucket e a chave pública do Supabase."
     : "Comentários ainda não configurados. O administrador precisa conectar o Supabase.";
 } else {
+  submitButton.disabled = true;
   showRememberedAvatar();
 
   form.addEventListener("submit", async (event) => {
@@ -336,6 +897,7 @@ if (!supabase) {
         "Informe um nome (até 50 caracteres) e uma mensagem (até 1000 caracteres).";
       return;
     }
+
     const selectedAvatar = avatarInput.files?.[0];
     if (
       selectedAvatar
@@ -347,40 +909,40 @@ if (!supabase) {
 
     submitButton.disabled = true;
     let avatarPath = rememberedAvatarPath || null;
-    let avatarUploaded = false;
-
     try {
-      if (selectedAvatar) {
-        commentsStatus.textContent = "Enviando foto de perfil...";
-        avatarPath = await uploadAvatar(selectedAvatar);
-        avatarUploaded = true;
-      }
-
-      commentsStatus.textContent = "Enviando comentário...";
-      await requestSupabase(supabase.commentsEndpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Prefer: "return=minimal",
-        },
-        body: JSON.stringify({ name, message, avatar_path: avatarPath }),
+      commentsStatus.textContent = selectedAvatar
+        ? "Enviando foto de perfil..."
+        : "Enviando comentário...";
+      avatarPath = await publishComment({
+        name,
+        message,
+        parentId: null,
+        avatarPath,
+        avatarFile: selectedAvatar,
       });
     } catch (error) {
       console.error("Não foi possível publicar o comentário.", error);
-      commentsStatus.textContent = avatarUploaded
-        ? "Não foi possível publicar. A foto enviada pode ter ficado armazenada sem comentário."
-        : "Não foi possível enviar o comentário. Tente novamente mais tarde.";
-      submitButton.disabled = false;
+      if (requiresSchemaUpdate(error)) {
+        schemaUpdateRequired = true;
+        commentsStatus.textContent = schemaUpdateMessage();
+      } else {
+        commentsStatus.textContent =
+          "Não foi possível enviar o comentário. Tente novamente mais tarde.";
+      }
+      submitButton.disabled = schemaUpdateRequired;
       return;
     }
 
     form.reset();
+    nameInput.value = name;
     rememberedAvatarPath = avatarPath ?? "";
     const profileSaved = saveProfile(name, rememberedAvatarPath);
     showRememberedAvatar();
-
+    currentPage = 1;
+    replyFormOpenFor = undefined;
+    commentsStatus.textContent = "Comentário publicado. Atualizando a lista...";
     try {
-      await loadComments(true);
+      await loadComments(currentPage, { quiet: true });
       commentsStatus.textContent = profileSaved
         ? "Comentário publicado."
         : "Comentário publicado, mas não foi possível salvar o perfil neste navegador.";
@@ -389,13 +951,13 @@ if (!supabase) {
       commentsStatus.textContent =
         "Comentário salvo. Recarregue a página para atualizar a lista.";
     } finally {
-      submitButton.disabled = false;
+      submitButton.disabled = schemaUpdateRequired;
     }
   });
 
-  loadComments().catch((error) => {
-    console.error("Não foi possível carregar os comentários.", error);
-    commentsStatus.textContent =
-      "Não foi possível carregar os comentários. Tente recarregar a página.";
-  });
+  loadComments(1)
+    .then(() => {
+      submitButton.disabled = schemaUpdateRequired;
+    })
+    .catch(showLoadError);
 }

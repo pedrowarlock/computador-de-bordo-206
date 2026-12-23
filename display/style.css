@@ -347,7 +347,9 @@ h1 {
 }
 
 .comment-form input,
-.comment-form textarea {
+.comment-form textarea,
+.reply-form input,
+.reply-form textarea {
   width: 100%;
   padding: 9px 10px;
   border: 1px solid #4a554d;
@@ -464,6 +466,127 @@ h1 {
   line-height: 1.45;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.comment-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 7px;
+}
+
+.comment-actions button,
+.comment-replies-toggle {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #aab4ab;
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.comment-actions button[aria-pressed="true"] {
+  color: #f28a91;
+  font-weight: 600;
+}
+
+.comment-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.comment-replies {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0 6px;
+  padding-left: 10px;
+  border-left: 1px solid #303a34;
+}
+
+.comment-reply {
+  gap: 8px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+}
+
+.comment-reply .comment-avatar {
+  flex-basis: 28px;
+  width: 28px;
+  height: 28px;
+}
+
+.comment-replies-toggle {
+  justify-self: start;
+  color: #aab4ab;
+}
+
+.reply-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.reply-form label {
+  display: grid;
+  gap: 5px;
+  color: #d7dfd7;
+  font-size: 0.72rem;
+}
+
+.reply-form textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+
+.reply-form button,
+.comments-pagination button {
+  justify-self: start;
+  padding: 6px 10px;
+  border: 1px solid #4a554d;
+  border-radius: 5px;
+  background: #252d28;
+  color: #e8eee8;
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.reply-form .reply-cancel {
+  border-color: transparent;
+  background: transparent;
+  color: #aab4ab;
+}
+
+.reply-form button:disabled,
+.comments-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.reply-form-status {
+  min-height: 1em;
+  margin: 0;
+  color: #c4d8ac;
+  font-size: 0.7rem;
+}
+
+.comments-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.comments-pagination[hidden] {
+  display: none;
+}
+
+.comments-pagination span {
+  color: #aab4ab;
+  font-size: 0.74rem;
 }
 
 .lcd-topline {

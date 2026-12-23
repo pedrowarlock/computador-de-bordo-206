@@ -6,7 +6,6 @@ const messageInput = document.querySelector("#comment-message");
 const avatarInput = document.querySelector("#comment-avatar");
 const avatarPreview = document.querySelector("#comment-avatar-preview");
 const avatarPreviewStatus = document.querySelector("#comment-avatar-preview-status");
-const honeypotInput = form.elements.namedItem("website");
 const submitButton = document.querySelector("#comment-submit");
 const commentsStatus = document.querySelector("#comments-status");
 const commentsList = document.querySelector("#comments-list");
@@ -337,11 +336,6 @@ if (!supabase) {
         "Informe um nome (até 50 caracteres) e uma mensagem (até 1000 caracteres).";
       return;
     }
-    if (honeypotInput.value.trim()) {
-      commentsStatus.textContent = "Comentário não enviado.";
-      return;
-    }
-
     const selectedAvatar = avatarInput.files?.[0];
     if (
       selectedAvatar

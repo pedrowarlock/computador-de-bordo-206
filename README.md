@@ -122,9 +122,8 @@ permite leitura e envio anônimo, mas não edição ou remoção pelos visitante
 As fotos também são públicas, limitadas a PNG, JPG ou WebP de até 2 MB. O nome e
 o caminho da foto são lembrados em cookies nesse navegador por um ano; o arquivo
 fica no Storage do Supabase. O responsável pode moderar os comentários pelo
-painel Supabase. Há limites de tamanho e um campo honeypot básico; para uma página
-pública com muito tráfego, pode ser necessário acrescentar proteção contra spam
-e abuso de uploads.
+painel Supabase. Há limites de tamanho; para uma página pública com muito tráfego,
+pode ser necessário acrescentar proteção contra spam e abuso de uploads.
 
 ## Escopo e segurança
 

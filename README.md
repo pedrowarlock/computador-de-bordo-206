@@ -29,10 +29,26 @@ Depois acesse `http://localhost:8000`. A dimensão é uma referência visual em
 CSS; o tamanho físico e a resolução dependem do painel LCD escolhido. Em telas
 largas, o painel de dados tem rolagem própria; em telas menores, a página rola
 normalmente para manter os controles acessíveis.
-A tela usa a fonte pixelada Pixelify Sans, incluída em `display/assets/fonts`
-sob a licença SIL Open Font License 1.1. O aviso de copyright e a licença
-estão em `display/assets/fonts/OFL-PixelifySans.txt`; se a fonte não carregar,
-usa `Courier New` ou outra fonte monoespaçada disponível.
+
+### Publicar o simulador no GitHub Pages
+
+O workflow `.github/workflows/deploy-pages.yml` publica o conteúdo de `display/`
+automaticamente em cada push para `main` e também pode ser iniciado manualmente
+pela aba Actions. Nas configurações do repositório, selecione **Settings >
+Pages > Build and deployment > Source: GitHub Actions**. Depois da primeira
+publicação, o simulador ficará disponível em
+`https://pedrowarlock.github.io/computador-de-bordo-206/`.
+
+O Pages hospeda apenas o simulador estático; a ferramenta Python de análise
+continua sendo executada localmente. Os caminhos relativos dos scripts, estilos
+e imagens permitem servir o simulador no subcaminho do repositório.
+
+Os textos do LCD, incluindo alertas e abas, usam Pixelated Display se a fonte
+estiver instalada no sistema. Ela não é incluída no projeto; sem ela, o
+simulador usa a VT323, incluída em `display/assets/fonts` sob a SIL Open Font
+License 1.1, e depois Pixelify Sans. Os avisos de licença estão em
+`display/assets/fonts/OFL-VT323.txt` e
+`display/assets/fonts/OFL-PixelifySans.txt`.
 
 O protótipo também pode percorrer as 94 mensagens da tabela 524 do
 [catálogo PSA VAN](https://github.com/morcibacsi/psa_van_bus_packet_descriptions/blob/master/data/524.json),

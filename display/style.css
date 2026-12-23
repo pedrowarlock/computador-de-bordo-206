@@ -313,6 +313,112 @@ h1 {
   line-height: 1.45;
 }
 
+.comments {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #303a34;
+  border-radius: 9px;
+  background: #191f1c;
+}
+
+.comments h2 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.comments-intro {
+  margin: 0 0 14px;
+  color: #aab4ab;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.comment-form {
+  display: grid;
+  gap: 12px;
+}
+
+.comment-form label {
+  display: grid;
+  gap: 6px;
+  color: #d7dfd7;
+  font-size: 0.78rem;
+}
+
+.comment-form input,
+.comment-form textarea {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #4a554d;
+  border-radius: 6px;
+  background: #101413;
+  color: #e8eee8;
+  font: inherit;
+}
+
+.comment-form textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.comment-form button {
+  justify-self: start;
+}
+
+.comment-form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.comment-honeypot {
+  display: none;
+}
+
+.comments-status {
+  min-height: 1.4em;
+  margin: 12px 0 0;
+  color: #c4d8ac;
+  font-size: 0.76rem;
+}
+
+.comments-list {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.comment-entry {
+  padding: 10px 11px;
+  border: 1px solid #303a34;
+  border-radius: 6px;
+  background: #101413;
+}
+
+.comment-entry-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: #d7dfd7;
+  font-size: 0.78rem;
+}
+
+.comment-entry time {
+  color: #87938a;
+  font-size: 0.7rem;
+}
+
+.comment-entry p {
+  margin: 7px 0 0;
+  color: #c5cec6;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .lcd-topline {
   display: flex;
   flex: 0 0 32%;
@@ -372,6 +478,17 @@ h1 {
   display: inline-block;
   transform: scaleX(0.58);
   transform-origin: center;
+}
+
+.lcd-main-reading #reading-value.is-editing,
+.lcd-main-reading #reading-value .is-editing {
+  animation: selected-setting-blink 1s step-end infinite;
+}
+
+@keyframes selected-setting-blink {
+  50% {
+    opacity: 0;
+  }
 }
 
 .reading-icon {
@@ -699,6 +816,93 @@ input:focus-visible {
   font-size: 0.76rem;
 }
 
+.support-project {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 28px;
+  align-items: center;
+  margin-top: 36px;
+  padding: 24px;
+  border: 1px solid #303a34;
+  border-radius: 10px;
+  background: #191f1c;
+}
+
+.support-copy h2 {
+  margin-bottom: 10px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.support-copy > p:not(.eyebrow) {
+  max-width: 65ch;
+  margin-bottom: 10px;
+  color: #aab4ab;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.pix-details {
+  margin-top: 18px;
+}
+
+.pix-details h3 {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+#pix-code {
+  display: block;
+  padding: 10px;
+  border: 1px solid #303a34;
+  border-radius: 6px;
+  background: #101413;
+  color: #c4d8ac;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.pix-copy-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.pix-copy-controls button {
+  min-height: 36px;
+  padding: 0 11px;
+  font-size: 0.8rem;
+}
+
+#pix-copy-status {
+  color: #c4d8ac;
+  font-size: 0.76rem;
+}
+
+.pix-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 8px;
+  background: #fff;
+  color: #202724;
+  text-align: center;
+}
+
+.pix-card img {
+  display: block;
+  width: min(220px, 38vw);
+  height: auto;
+  image-rendering: pixelated;
+}
+
 footer {
   margin-top: 30px;
   color: #79847c;
@@ -730,6 +934,16 @@ footer {
   .controls {
     max-height: none;
     overflow: visible;
+  }
+
+  .support-project {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 18px;
+  }
+
+  .pix-card img {
+    width: min(220px, 62vw);
   }
 
   .stalk-caption {

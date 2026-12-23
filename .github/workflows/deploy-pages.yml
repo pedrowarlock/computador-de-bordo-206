@@ -28,10 +28,17 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
+      - name: Prepare Pages artifact
+        run: |
+          mkdir -p _site/display
+          cp index.html _site/
+          cp display/app.js display/alerts.js display/alert-translations.js display/comments.js display/comments-config.js display/style.css _site/display/
+          cp -R display/assets _site/display/
+
       - name: Upload simulator
         uses: actions/upload-pages-artifact@v3
         with:
-          path: display
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment

@@ -3,13 +3,14 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <base href="./display/">
     <meta
       name="description"
       content="Simulador de computador de bordo de três linhas para Peugeot 206."
     >
     <title>Computador de bordo 206 — simulador</title>
-    <link rel="stylesheet" href="./style.css?v=43">
-    <script type="module" src="./app.js?v=12"></script>
+    <link rel="stylesheet" href="./style.css?v=48">
+    <script type="module" src="./app.js?v=18"></script>
   </head>
   <body>
     <main class="app">
@@ -93,10 +94,10 @@
                 type="button"
                 class="hardware-button"
                 id="settings-select"
-                aria-label="Segure por 4 segundos para abrir as opções; pressione para navegar pelo menu"
+                aria-label="Segure por 3 segundos para abrir as opções; pressione para navegar pelo menu"
               >
                 <strong>SET</strong>
-                <span>4 s</span>
+                <span>3 s</span>
               </button>
               <button
                 type="button"
@@ -121,8 +122,46 @@
             <span class="page-indicator" id="page-indicator" aria-live="polite"></span>
           </div>
           <p class="controls-hint" id="settings-help">
-            SET por 4 s abre as opções; a haste por 4 s zera os dados e reinicia a calibração.
+            SET por 3 s abre as opções; a haste por 4 s zera os dados e reinicia a calibração.
           </p>
+          <section class="comments" aria-labelledby="comments-title">
+            <h2 id="comments-title">Comentários</h2>
+            <p class="comments-intro">
+              Compartilhe uma sugestão ou dúvida. Os comentários são públicos.
+            </p>
+            <form id="comment-form" class="comment-form">
+              <label>
+                Nome
+                <input
+                  id="comment-name"
+                  name="name"
+                  type="text"
+                  maxlength="50"
+                  autocomplete="name"
+                  required
+                >
+              </label>
+              <label>
+                Mensagem
+                <textarea
+                  id="comment-message"
+                  name="message"
+                  rows="4"
+                  maxlength="1000"
+                  required
+                ></textarea>
+              </label>
+              <label class="comment-honeypot" aria-hidden="true" hidden>
+                Site
+                <input name="website" type="text" tabindex="-1" autocomplete="off">
+              </label>
+              <button type="submit" id="comment-submit">Enviar comentário</button>
+            </form>
+            <p id="comments-status" class="comments-status" role="status" aria-live="polite">
+              Carregando comentários...
+            </p>
+            <div id="comments-list" class="comments-list"></div>
+          </section>
         </div>
 
         <aside class="controls" aria-labelledby="controls-title">
@@ -223,6 +262,40 @@
             >Fonte: tabela de mensagens 524</a>
           </section>
         </aside>
+      </section>
+
+      <section class="support-project" aria-labelledby="support-title">
+        <div class="support-copy">
+          <p class="eyebrow">APOIE O DESENVOLVIMENTO</p>
+          <h2 id="support-title">Ajude o projeto</h2>
+          <p>
+            Este projeto independente busca desenvolver um computador de bordo
+            para os Peugeot 206 e 207. O objetivo é mapear todos os comandos e
+            mensagens da PSA, desenvolver o hardware necessário e criar o
+            sistema do computador de bordo.
+          </p>
+          <p>
+            Sua contribuição ajuda a viabilizar protótipos, componentes e testes
+            para avançar esse trabalho.
+          </p>
+          <div class="pix-details">
+            <h3>Pix copia e cola</h3>
+            <code id="pix-code">Carregando código Pix...</code>
+            <div class="pix-copy-controls">
+              <button type="button" id="copy-pix-code">Copiar código Pix</button>
+              <span id="pix-copy-status" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+        <figure class="pix-card">
+          <img
+            src="./assets/pix-support.svg"
+            alt="QR Code Pix para ajudar o projeto"
+            width="220"
+            height="220"
+            loading="lazy"
+          >
+        </figure>
       </section>
 
       <footer>

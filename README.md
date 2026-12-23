@@ -19,10 +19,10 @@ reproduzem os exemplos enviados. O consumo instantâneo mostra traços abaixo de
 usando a conversão matemática entre as unidades. Os dados são fictícios e ainda
 não vêm do Arduino ou do veículo.
 
-Abra `display/index.html` no navegador ou sirva a pasta:
+Abra `index.html` no navegador ou sirva a raiz do repositório:
 
 ```sh
-python3 -m http.server 8000 --directory display
+python3 -m http.server 8000
 ```
 
 Depois acesse `http://localhost:8000`. A dimensão é uma referência visual em
@@ -32,16 +32,18 @@ normalmente para manter os controles acessíveis.
 
 ### Publicar o simulador no GitHub Pages
 
-O workflow `.github/workflows/deploy-pages.yml` publica o conteúdo de `display/`
-automaticamente em cada push para `main` e também pode ser iniciado manualmente
-pela aba Actions. Nas configurações do repositório, selecione **Settings >
-Pages > Build and deployment > Source: GitHub Actions**. Depois da primeira
-publicação, o simulador ficará disponível em
+O workflow `.github/workflows/deploy-pages.yml` publica `index.html` na raiz
+do site e os arquivos necessários do simulador em `display/`, automaticamente
+em cada push para `main` ou quando iniciado manualmente pela aba Actions. Nas
+configurações do repositório, selecione **Settings > Pages > Build and
+deployment > Source: GitHub Actions**. Depois da publicação, o simulador ficará
+disponível diretamente em
 `https://pedrowarlock.github.io/computador-de-bordo-206/`.
 
 O Pages hospeda apenas o simulador estático; a ferramenta Python de análise
 continua sendo executada localmente. Os caminhos relativos dos scripts, estilos
-e imagens permitem servir o simulador no subcaminho do repositório.
+e imagens permitem que o `index.html` da raiz carregue o simulador hospedado em
+`display/`, sem alterar a URL principal do GitHub Pages.
 
 Os textos do LCD, incluindo alertas e abas, usam Pixelated Display se a fonte
 estiver instalada no sistema. Ela não é incluída no projeto; sem ela, o
@@ -70,16 +72,20 @@ somente quando pelo menos uma porta está aberta; sem portas abertas, o alerta
 não é iniciado. Se a sequência estiver em andamento, ela é interrompida quando
 o alerta é iniciado.
 
-O mock apresenta dois botões junto ao LCD. Segure `SET` por quatro segundos
-para entrar no menu; dentro dele, `SET` percorre data, hora, unidades e
-contraste, e `ADJ` altera somente a opção selecionada. Fora do menu, `ADJ` não
-tem efeito. O botão desenhado na haste da seta avança entre as telas de viagem
-e sai do modo de configuração. Segurá-lo por quatro segundos zera as cinco
-leituras de viagem e inicia uma calibração simulada: as telas mostram traços
-até que seus controles de demonstração recebam novos valores. O reset preserva
-data, hora, unidades, contraste e temperatura e não altera um odômetro real.
-Também preserva a tela ou opção atualmente selecionada. As abas no LCD indicam
-a tela selecionada e permitem escolhê-la diretamente.
+O mock apresenta dois botões junto ao LCD. Segure `SET` por três segundos para
+entrar no menu; dentro dele, `SET` percorre dia, mês, ano, hora, minuto,
+unidades, contraste e idioma. `ADJ` altera o campo selecionado; em data e hora,
+apenas o segmento ativo pisca no LCD. Unidades, contraste e idioma piscam como
+campos únicos. O idioma inicial é português; a opção alterna os textos do LCD
+entre português e inglês. Ao pressionar `SET` na última opção, o menu se fecha
+em vez de voltar ao início. Fora do menu, `ADJ` não tem efeito. O botão
+desenhado na haste da seta avança entre as telas de viagem e sai do modo de
+configuração. Segurá-lo por quatro segundos zera as cinco leituras de viagem e
+inicia uma calibração simulada: as telas mostram traços até que seus controles
+de demonstração recebam novos valores. O reset preserva data, hora, unidades,
+contraste e temperatura e não altera um odômetro real. Também preserva a tela
+ou opção atualmente selecionada. As abas no LCD indicam a tela selecionada e
+permitem escolhê-la diretamente.
 
 O manual do [Peugeot 206 2004](https://www.carmanualsonline.info/peugeot-206-2004-owners-manual)
 e o do [Peugeot 207 2007](https://www.carmanualsonline.info/peugeot-207-2007-owners-manual)
@@ -87,6 +93,32 @@ serviram como referências de funções e comandos do computador de bordo. A
 disponibilidade exata varia por versão, motorização, mercado e unidade de
 display. O protocolo de comunicação com o LCD e os sinais do carro ainda não
 foram definidos.
+
+### Ajude o projeto
+
+O simulador inclui um QR Code Pix para apoiar o desenvolvimento do computador
+de bordo para Peugeot 206 e 207. O payload está em
+`display/assets/pix-payload.txt` e a imagem QR em
+`display/assets/pix-support.svg`. Para regenerar a imagem, instale a dependência
+opcional com `pip install -e ".[qr-generation]"` e execute
+`python3 scripts/generate_pix_qr.py`.
+
+### Comentários persistentes
+
+O formulário aceita comentários sem login, apenas com nome e mensagem. Como o
+GitHub Pages não armazena dados, os comentários usam um projeto Supabase. Para
+ativar o serviço:
+
+1. Crie um projeto Supabase e execute `supabase/schema.sql` no SQL Editor.
+2. Preencha a URL do projeto e a chave pública `anon`/`publishable` em
+   `display/comments-config.js`.
+3. Publique novamente o site.
+
+Não use a chave `service_role` no site. Os comentários ficam públicos; a tabela
+permite leitura e envio anônimo, mas não edição ou remoção pelos visitantes.
+O responsável pode moderá-los pelo painel Supabase. Há limites de tamanho e um
+campo honeypot básico; para uma página pública com muito tráfego, pode ser
+necessário acrescentar proteção contra spam.
 
 ## Escopo e segurança
 

@@ -8,6 +8,9 @@ version = "0.1.0"
 description = "Análise offline e passiva de capturas PSA VAN"
 requires-python = ">=3.10"
 
+[project.optional-dependencies]
+qr-generation = ["qrcode>=8,<9"]
+
 [project.scripts]
 psa-van206 = "psa_van206.cli:main"
 

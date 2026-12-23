@@ -1,5 +1,12 @@
 import { alerts } from "./alerts.js";
 import { alertTranslations } from "./alert-translations.js";
+import "./comments.js";
+
+const pixPayloadResponse = await fetch("./assets/pix-payload.txt");
+if (!pixPayloadResponse.ok) {
+  throw new Error(`Não foi possível carregar o código Pix: ${pixPayloadResponse.status}`);
+}
+const pixPayload = (await pixPayloadResponse.text()).trim();
 
 const fields = {
   instant: document.querySelector("#instant"),
@@ -31,27 +38,27 @@ const readingElements = {
 
 const pages = [
   {
-    label: "AUTONOMIA",
+    labelKey: "range",
     value: (reading) => `${reading.range} km`,
     calibrationField: "range",
     calibratingValue: () => "--- km",
     readingIcon: "fuel",
   },
   {
-    label: "ODÔMETRO",
+    labelKey: "odometer",
     value: (reading) => `${reading.odometer} km`,
     calibrationField: "odometer",
     calibratingValue: () => "--- km",
     readingIcon: "route",
   },
   {
-    label: "CONSUMO MÉDIO",
+    labelKey: "averageConsumption",
     value: (reading) => `${reading.average} ${reading.consumptionUnit}`,
     calibrationField: "average",
     calibratingValue: (reading) => `--- ${reading.consumptionUnit}`,
   },
   {
-    label: "CONSUMO ATUAL",
+    labelKey: "currentConsumption",
     value: (reading) =>
       reading.currentSpeed >= 30
         ? `${reading.instant} ${reading.consumptionUnit}`
@@ -60,7 +67,7 @@ const pages = [
     calibratingValue: (reading) => `---,- ${reading.consumptionUnit}`,
   },
   {
-    label: "VELOCIDADE MÉDIA",
+    labelKey: "averageSpeed",
     value: (reading) => `${reading.averageSpeed} km/h`,
     calibrationField: "averageSpeed",
     calibratingValue: () => "--- km/h",
@@ -68,11 +75,53 @@ const pages = [
   },
 ];
 
+const lcdTranslations = {
+  pt: {
+    pages: {
+      range: "AUTONOMIA",
+      odometer: "ODÔMETRO",
+      averageConsumption: "CONSUMO MÉDIO",
+      currentConsumption: "CONSUMO ATUAL",
+      averageSpeed: "VELOCIDADE MÉDIA",
+    },
+    settings: {
+      date: "DATA",
+      time: "HORA",
+      units: "UNIDADES",
+      contrast: "CONTRASTE",
+      language: "IDIOMA",
+    },
+  },
+  en: {
+    pages: {
+      range: "RANGE",
+      odometer: "ODOMETER",
+      averageConsumption: "AVERAGE CONSUMPTION",
+      currentConsumption: "CURRENT CONSUMPTION",
+      averageSpeed: "AVERAGE SPEED",
+    },
+    settings: {
+      date: "DATE",
+      time: "TIME",
+      units: "UNITS",
+      contrast: "CONTRAST",
+      language: "LANGUAGE",
+    },
+  },
+};
+
+const englishAlertsByKey = new Map(
+  alerts.map(({ key, value }) => [key, value]),
+);
+
 let page = 0;
 let settingsMode = false;
 let selectedSettingIndex = 0;
+let lcdLanguage = "pt";
 let timeOffsetMinutes = 0;
 let dateOffsetDays = 0;
+let dateOffsetMonths = 0;
+let dateOffsetYears = 0;
 let consumptionUnit = "kmL";
 let contrastLevel = 3;
 let alertIndex = 0;
@@ -101,8 +150,17 @@ const calibrationFields = new Set([
 
 function adjustedDate() {
   const date = new Date();
+  const day = date.getDate();
+  date.setDate(1);
+  date.setFullYear(date.getFullYear() + dateOffsetYears);
+  date.setMonth(date.getMonth() + dateOffsetMonths);
+  const lastDayOfMonth = new Date(
+    date.getFullYear(),
+    date.getMonth() + 1,
+    0,
+  ).getDate();
+  date.setDate(Math.min(day, lastDayOfMonth) + dateOffsetDays);
   date.setMinutes(date.getMinutes() + timeOffsetMinutes);
-  date.setDate(date.getDate() + dateOffsetDays);
   return date;
 }
 
@@ -139,28 +197,59 @@ function formatAverageConsumption(value) {
 
 const settings = [
   {
-    label: "DATA",
+    labelKey: "date",
+    segmentSeparator: "-",
+    editingSegment: 0,
     value: formatDate,
     adjust: () => {
       dateOffsetDays += 1;
     },
   },
   {
-    label: "HORA",
+    labelKey: "date",
+    segmentSeparator: "-",
+    editingSegment: 1,
+    value: formatDate,
+    adjust: () => {
+      dateOffsetMonths += 1;
+    },
+  },
+  {
+    labelKey: "date",
+    segmentSeparator: "-",
+    editingSegment: 2,
+    value: formatDate,
+    adjust: () => {
+      dateOffsetYears += 1;
+    },
+  },
+  {
+    labelKey: "time",
+    segmentSeparator: ":",
+    editingSegment: 0,
+    value: formatTime,
+    adjust: () => {
+      timeOffsetMinutes += 60;
+    },
+  },
+  {
+    labelKey: "time",
+    segmentSeparator: ":",
+    editingSegment: 1,
     value: formatTime,
     adjust: () => {
       timeOffsetMinutes += 1;
     },
   },
   {
-    label: "UNIDADES",
+    labelKey: "units",
     value: () => consumptionUnit === "l100" ? "L/100 KM" : "KM/L",
     adjust: () => {
       consumptionUnit = consumptionUnit === "l100" ? "kmL" : "l100";
     },
   },
   {
-    label: "CONTRASTE",
+    labelKey: "contrast",
     value: () => `${contrastLevel}/5`,
     adjust: () => {
       contrastLevel = (contrastLevel % 5) + 1;
@@ -170,7 +259,24 @@ const settings = [
       );
     },
   },
+  {
+    labelKey: "language",
+    value: () => lcdLanguage === "pt" ? "PORTUGUÊS" : "ENGLISH",
+    adjust: () => {
+      lcdLanguage = lcdLanguage === "pt" ? "en" : "pt";
+    },
+  },
 ];
+
+function getAlertText(key) {
+  const message = lcdLanguage === "en"
+    ? englishAlertsByKey.get(key)
+    : alertTranslations[key];
+  if (!message) {
+    throw new Error(`Tradução de alerta não encontrada: ${key}`);
+  }
+  return message;
+}
 
 function currentValues() {
   return {
@@ -189,7 +295,10 @@ function render() {
   const value = currentValues();
   const selectedSetting = settings[selectedSettingIndex];
   const selectedPage = pages[page];
-  const label = settingsMode ? selectedSetting.label : selectedPage.label;
+  const languageText = lcdTranslations[lcdLanguage];
+  const label = settingsMode
+    ? languageText.settings[selectedSetting.labelKey]
+    : languageText.pages[selectedPage.labelKey];
   const reading = settingsMode
     ? selectedSetting.value()
     : uncalibratedFields.has(selectedPage.calibrationField)
@@ -198,7 +307,28 @@ function render() {
   const showRouteIcon = !settingsMode && selectedPage.readingIcon === "route";
   const showFuelIcon = !settingsMode && selectedPage.readingIcon === "fuel";
 
-  readingElements.value.textContent = reading;
+  const selectedSegment = settingsMode && selectedSetting.segmentSeparator;
+  readingElements.value.classList.toggle(
+    "is-editing",
+    settingsMode && !selectedSegment,
+  );
+  if (selectedSegment) {
+    readingElements.value.replaceChildren();
+    reading.split(selectedSegment).forEach((segment, index) => {
+      if (index > 0) {
+        readingElements.value.append(document.createTextNode(selectedSegment));
+      }
+      const segmentElement = document.createElement("span");
+      segmentElement.textContent = segment;
+      segmentElement.classList.toggle(
+        "is-editing",
+        index === selectedSetting.editingSegment,
+      );
+      readingElements.value.append(segmentElement);
+    });
+  } else {
+    readingElements.value.textContent = reading;
+  }
   readingElements.routeIcon.toggleAttribute("hidden", !showRouteIcon);
   readingElements.chevronBefore.toggleAttribute("hidden", !showRouteIcon);
   readingElements.chevronAfter.toggleAttribute("hidden", !showFuelIcon);
@@ -215,8 +345,8 @@ function render() {
   document.querySelector("#settings-help").textContent = settingsMode
     ? "SET navega · ADJ altera · haste curta volta às telas; haste por 4 s reinicia a calibração."
     : uncalibratedFields.size > 0
-      ? "CALIBRANDO: ajuste os controles de viagem. Haste por 4 s reinicia; SET por 4 s abre opções."
-      : "SET por 4 s abre opções; a haste avança telas e, por 4 s, apaga os dados e reinicia a calibração.";
+      ? "CALIBRANDO: ajuste os controles de viagem. Haste por 4 s reinicia; SET por 3 s abre opções."
+      : "SET por 3 s abre opções; a haste avança telas e, por 4 s, apaga os dados e reinicia a calibração.";
   outputs.instant.textContent = uncalibratedFields.has("instant")
     ? "--- L/100 km"
     : `${Number(fields.instant.value).toFixed(1).replace(".", ",")} L/100 km`;
@@ -242,11 +372,16 @@ function navigateSettings() {
   if (!settingsMode) {
     return;
   }
-  selectedSettingIndex = (selectedSettingIndex + 1) % settings.length;
+  if (selectedSettingIndex === settings.length - 1) {
+    settingsMode = false;
+    render();
+    return;
+  }
+  selectedSettingIndex += 1;
   render();
 }
 
-function bindLongPress(button, onLongPress, onShortPress) {
+function bindLongPress(button, onLongPress, onShortPress, holdDuration = 4000) {
   let holdTimer;
   let longPressTriggered = false;
   let keyboardActive = false;
@@ -267,7 +402,7 @@ function bindLongPress(button, onLongPress, onShortPress) {
       holdTimer = undefined;
       longPressTriggered = true;
       onLongPress();
-    }, 4000);
+    }, holdDuration);
   }
 
   function finishPointer(event) {
@@ -357,6 +492,7 @@ bindLongPress(
     }
   },
   navigateSettings,
+  3000,
 );
 
 document.querySelector("#settings-adjust").addEventListener("click", () => {
@@ -400,6 +536,9 @@ const startAlertsButton = document.querySelector("#start-alerts");
 const showDoorAlertButton = document.querySelector("#show-door-alert");
 const stopAlertsButton = document.querySelector("#stop-alerts");
 const doorControls = [...document.querySelectorAll(".door-toggle")];
+const pixCodeElement = document.querySelector("#pix-code");
+const copyPixButton = document.querySelector("#copy-pix-code");
+const pixCopyStatus = document.querySelector("#pix-copy-status");
 const doorIconSources = {
   "front-left": "./assets/car-door-front-left.png?v=2",
   "front-right": "./assets/car-door-front-right.png?v=2",
@@ -536,7 +675,7 @@ function showNextAlert() {
 
   const alert = alerts[alertIndex];
   alertIndex += 1;
-  showAlert(alertTranslations[alert.key], alert.key === "0x01");
+  showAlert(getAlertText(alert.key), alert.key === "0x01");
   alertStatus.textContent =
     `Exibindo ${alertIndex} de ${alerts.length}; cada mensagem permanece 5 segundos.`;
   alertTimer = window.setTimeout(showNextAlert, 5000);
@@ -552,7 +691,7 @@ showDoorAlertButton.addEventListener("click", () => {
     finishAlertSequence("Sequência interrompida para exibir o alerta de porta aberta.");
   }
   window.clearTimeout(doorAlertTimer);
-  showAlert(alertTranslations["0x01"], true);
+  showAlert(getAlertText("0x01"), true);
   alertStatus.textContent = "Exibindo o alerta de porta aberta por 5 segundos.";
   doorAlertTimer = window.setTimeout(() => {
     doorAlertTimer = undefined;
@@ -576,6 +715,18 @@ startAlertsButton.addEventListener("click", () => {
 
 stopAlertsButton.addEventListener("click", () => {
   finishAlertSequence("Sequência interrompida.");
+});
+
+pixCodeElement.textContent = pixPayload;
+copyPixButton.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(pixPayload);
+    pixCopyStatus.textContent = "Código Pix copiado.";
+  } catch (error) {
+    console.error("Não foi possível copiar o código Pix.", error);
+    pixCopyStatus.textContent =
+      "Cópia automática indisponível. Selecione e copie o código acima.";
+  }
 });
 
 updateDoorVisual();

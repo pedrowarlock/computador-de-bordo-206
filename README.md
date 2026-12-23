@@ -105,20 +105,26 @@ opcional com `pip install -e ".[qr-generation]"` e execute
 
 ### Comentários persistentes
 
-O formulário aceita comentários sem login, apenas com nome e mensagem. Como o
-GitHub Pages não armazena dados, os comentários usam um projeto Supabase. Para
-ativar o serviço:
+O formulário aceita comentários sem login, com nome, mensagem e foto de perfil
+opcional; quando uma foto não é enviada, a interface usa um avatar padrão local.
+Como o GitHub Pages não armazena dados, os comentários e as fotos usam um projeto
+Supabase. Para ativar o serviço:
 
-1. Crie um projeto Supabase e execute `supabase/schema.sql` no SQL Editor.
+1. Crie um projeto Supabase e execute `supabase/schema.sql` no SQL Editor. Se os
+   comentários já estiverem ativos, execute o arquivo novamente para adicionar a
+   coluna de avatar e configurar o bucket público `comment-avatars`.
 2. Preencha a URL do projeto e a chave pública `anon`/`publishable` em
    `display/comments-config.js`.
 3. Publique novamente o site.
 
 Não use a chave `service_role` no site. Os comentários ficam públicos; a tabela
 permite leitura e envio anônimo, mas não edição ou remoção pelos visitantes.
-O responsável pode moderá-los pelo painel Supabase. Há limites de tamanho e um
-campo honeypot básico; para uma página pública com muito tráfego, pode ser
-necessário acrescentar proteção contra spam.
+As fotos também são públicas, limitadas a PNG, JPG ou WebP de até 2 MB. O nome e
+o caminho da foto são lembrados em cookies nesse navegador por um ano; o arquivo
+fica no Storage do Supabase. O responsável pode moderar os comentários pelo
+painel Supabase. Há limites de tamanho e um campo honeypot básico; para uma página
+pública com muito tráfego, pode ser necessário acrescentar proteção contra spam
+e abuso de uploads.
 
 ## Escopo e segurança
 

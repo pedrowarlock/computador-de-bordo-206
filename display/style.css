@@ -362,6 +362,32 @@ h1 {
   resize: vertical;
 }
 
+.comment-form input[type="file"] {
+  padding: 5px;
+  font-size: 0.72rem;
+}
+
+.comment-avatar-preview {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 9px;
+  color: #aab4ab;
+  font-size: 0.72rem;
+}
+
+.comment-avatar-preview img {
+  width: 42px;
+  height: 42px;
+  border: 1px solid #4a554d;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.comment-avatar-preview img[hidden] {
+  display: none;
+}
+
 .comment-form button {
   justify-self: start;
 }
@@ -389,10 +415,35 @@ h1 {
 }
 
 .comment-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   padding: 10px 11px;
   border: 1px solid #303a34;
   border-radius: 6px;
   background: #101413;
+}
+
+.comment-avatar {
+  position: relative;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.comment-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.comment-entry-content {
+  flex: 1;
+  min-width: 0;
 }
 
 .comment-entry-heading {
@@ -809,11 +860,6 @@ input:focus-visible {
 .alert-demo .door-note {
   margin-top: 6px;
   font-size: 0.74rem;
-}
-
-.source-link {
-  color: #b9d39f;
-  font-size: 0.76rem;
 }
 
 .support-project {

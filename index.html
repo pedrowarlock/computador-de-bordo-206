@@ -9,8 +9,8 @@
       content="Simulador de computador de bordo de três linhas para Peugeot 206."
     >
     <title>Computador de bordo 206 — simulador</title>
-    <link rel="stylesheet" href="./style.css?v=48">
-    <script type="module" src="./app.js?v=18"></script>
+    <link rel="stylesheet" href="./style.css?v=50">
+    <script type="module" src="./app.js?v=20"></script>
   </head>
   <body>
     <main class="app">
@@ -127,7 +127,8 @@
           <section class="comments" aria-labelledby="comments-title">
             <h2 id="comments-title">Comentários</h2>
             <p class="comments-intro">
-              Compartilhe uma sugestão ou dúvida. Os comentários são públicos.
+              Comentários e fotos são públicos. Após comentar, seu nome e a
+              referência da foto ficam salvos neste navegador por um ano.
             </p>
             <form id="comment-form" class="comment-form">
               <label>
@@ -151,6 +152,21 @@
                   required
                 ></textarea>
               </label>
+              <label>
+                Foto de perfil (opcional)
+                <input
+                  id="comment-avatar"
+                  name="avatar"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                >
+              </label>
+              <div class="comment-avatar-preview">
+                <img id="comment-avatar-preview" alt="" hidden>
+                <span id="comment-avatar-preview-status">
+                  PNG, JPG ou WebP; até 2 MB.
+                </span>
+              </div>
               <label class="comment-honeypot" aria-hidden="true" hidden>
                 Site
                 <input name="website" type="text" tabindex="-1" autocomplete="off">
@@ -254,12 +270,6 @@
               A mensagem VAN documentada só indica “porta aberta”; os estados
               selecionados são demonstrativos e não representam o estado real do veículo.
             </p>
-            <a
-              class="source-link"
-              href="https://github.com/morcibacsi/psa_van_bus_packet_descriptions/blob/master/data/524.json"
-              target="_blank"
-              rel="noreferrer"
-            >Fonte: tabela de mensagens 524</a>
           </section>
         </aside>
       </section>

@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "psa-van206"
+version = "0.1.0"
+description = "Análise offline e passiva de capturas PSA VAN"
+requires-python = ">=3.10"
+
+[project.scripts]
+psa-van206 = "psa_van206.cli:main"
+
+[tool.setuptools]
+packages = ["psa_van206"]

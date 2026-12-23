@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Simulador de computador de bordo de três linhas para Peugeot 206."
+    >
+    <title>Computador de bordo 206 — simulador</title>
+    <link rel="stylesheet" href="./style.css?v=34">
+    <script type="module" src="./app.js?v=12"></script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="intro">
+        <p class="eyebrow">PROJETO PSA VAN 206</p>
+        <h1>Computador de bordo</h1>
+        <p class="subtitle">
+          Protótipo visual de três linhas · Peugeot 206 2004
+        </p>
+      </header>
+
+      <section class="workbench" aria-label="Simulador do display">
+        <div class="display-column">
+          <div class="display-heading">
+            <h2>LCD monocromático</h2>
+            <span>116 × 39,5 mm</span>
+          </div>
+
+          <div class="screen-control-layout">
+            <div class="bezel">
+              <div class="lcd" aria-label="Tela simulada do computador de bordo">
+                <div class="lcd-topline">
+                  <!--
+                  <div class="page-tabs" role="group" aria-label="Selecionar tela do computador de bordo">
+                    <span class="page-tabs-icon" aria-hidden="true">
+                      <svg viewBox="0 0 20 16" aria-hidden="true">
+                        <path d="M5 2h10l1.5 5L18 9v4h-3v-2H5v2H2V9l1.5-2L5 2Z"></path>
+                        <path d="M6 4h8l1 3H5l1-3Z" class="page-tab-window"></path>
+                      </svg>
+                    </span>
+                    <button type="button" class="page-tab" data-page-tab="0" aria-label="Autonomia" aria-pressed="true">1</button>
+                    <button type="button" class="page-tab" data-page-tab="1" aria-label="Odômetro" aria-pressed="false">2</button>
+                    <button type="button" class="page-tab" data-page-tab="2" aria-label="Consumo médio" aria-pressed="false">3</button>
+                    <button type="button" class="page-tab" data-page-tab="3" aria-label="Consumo atual" aria-pressed="false">4</button>
+                    <button type="button" class="page-tab" data-page-tab="4" aria-label="Velocidade média" aria-pressed="false">5</button>
+                  </div>
+                  -->
+                  <span id="page-label"></span>
+                  <time id="clock">--:--</time>
+                </div>
+                <div class="lcd-footer">
+                  <div class="lcd-main-reading" id="main-reading" aria-live="polite">
+                    <svg
+                      class="reading-icon"
+                      id="reading-route-icon"
+                      viewBox="0 0 20 24"
+                      aria-hidden="true"
+                      hidden
+                    >
+                      <path d="M10 1 18 7l-6 5v11H8V12L2 7Z"></path>
+                    </svg>
+                    <span class="reading-chevron" id="reading-chevron-before" aria-hidden="true" hidden>»</span>
+                    <span id="reading-value"></span>
+                    <span class="reading-chevron" id="reading-chevron-after" aria-hidden="true" hidden>»</span>
+                    <svg
+                      class="reading-icon"
+                      id="reading-fuel-icon"
+                      viewBox="0 0 20 24"
+                      aria-hidden="true"
+                      hidden
+                    >
+                      <path d="M3 2h10v20H2V3h1Zm2 3v6h6V5Zm9 1h2l3 3v8c0 1.7-1 3-3 3h-1v-3h1c.5 0 .8-.3.8-.8V10l-2-2v7h-2Z"></path>
+                    </svg>
+                  </div>
+                  <span id="temperature-display" aria-label="Temperatura externa">--°</span>
+                </div>
+                <div class="alert-toast" id="alert-toast" role="alert" aria-live="assertive" hidden>
+                  <span class="alert-message" id="alert-message"></span>
+                  <img
+                    class="door-open-visual"
+                    id="door-open-visual"
+                    src="./assets/car-door-front-left.png?v=2"
+                    alt="Carro visto de cima com porta dianteira esquerda aberta"
+                    hidden
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="side-buttons" role="group" aria-label="Botões laterais do computador de bordo">
+              <button
+                type="button"
+                class="hardware-button"
+                id="settings-select"
+                aria-label="Segure por 4 segundos para abrir as opções; pressione para navegar pelo menu"
+              >
+                <strong>SET</strong>
+                <span>4 s</span>
+              </button>
+              <button
+                type="button"
+                class="hardware-button"
+                id="settings-adjust"
+                aria-label="Alterar a opção selecionada no menu"
+              >
+                <strong>ADJ</strong>
+                <span>Alterar</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="stalk-control" role="group" aria-label="Botão na chave de seta">
+            <button
+              type="button"
+              class="stalk-button"
+              id="stalk-next-screen"
+              aria-label="Pressione para avançar; segure por 4 segundos para zerar os dados e reiniciar a calibração"
+            >›</button>
+            <span class="stalk-caption">Botão na chave de seta</span>
+            <span class="page-indicator" id="page-indicator" aria-live="polite"></span>
+          </div>
+          <p class="controls-hint" id="settings-help">
+            SET por 4 s abre as opções; a haste por 4 s zera os dados e reinicia a calibração.
+          </p>
+        </div>
+
+        <aside class="controls" aria-labelledby="controls-title">
+          <h2 id="controls-title">Dados de demonstração</h2>
+          <p>
+            Valores fictícios para testar a interface. Ainda não há ligação ao
+            Arduino nem leitura do veículo.
+          </p>
+
+          <label class="control">
+            <span>Consumo instantâneo <output id="instant-output"></output></span>
+            <input id="instant" type="range" min="0" max="30" step="0.1" value="7.8">
+          </label>
+
+          <label class="control">
+            <span>Consumo médio <output id="average-output"></output></span>
+            <input id="average" type="range" min="0" max="30" step="0.1" value="9.1">
+          </label>
+
+          <label class="control">
+            <span>Autonomia <output id="range-output"></output></span>
+            <input id="range" type="range" min="0" max="800" step="1" value="149">
+          </label>
+
+          <label class="control">
+            <span>Odômetro de demonstração <output id="odometer-output"></output></span>
+            <input id="odometer" type="range" min="0" max="999999" step="1" value="973">
+          </label>
+
+          <label class="control">
+            <span>Velocidade média <output id="average-speed-output"></output></span>
+            <input id="average-speed" type="range" min="0" max="200" step="1" value="21">
+          </label>
+
+          <label class="control">
+            <span>Velocidade atual <output id="current-speed-output"></output></span>
+            <input id="current-speed" type="range" min="0" max="200" step="1" value="0">
+          </label>
+
+          <label class="control">
+            <span>Temperatura externa <output id="temperature-output"></output></span>
+            <input id="temperature" type="range" min="-20" max="50" step="1" value="30">
+          </label>
+
+          <div class="notice">
+            <strong>Nota de projeto</strong>
+            <p>
+              As funções e a disponibilidade do computador original variam
+              conforme versão, mercado, motorização e equipamento. A tela real
+              ainda precisa ser especificada por resolução, controlador e
+              interface elétrica.
+            </p>
+          </div>
+
+          <section class="alert-demo" aria-labelledby="alerts-title">
+            <h3 id="alerts-title">Mensagens de alerta</h3>
+            <p>
+              Percorre as 94 mensagens da tabela 524 da referência, uma por vez,
+              com 5 segundos de duração cada.
+            </p>
+            <div class="alert-actions">
+              <button type="button" id="start-alerts">Iniciar sequência</button>
+              <button type="button" id="show-door-alert">Exibir porta aberta</button>
+              <button type="button" id="stop-alerts" disabled>Parar</button>
+            </div>
+            <div class="door-controls" role="group" aria-label="Estado das quatro portas">
+              <span class="door-controls-title">Estado das portas</span>
+              <button type="button" class="door-toggle" data-door="front-left" aria-pressed="false">
+                <span class="door-toggle-name">Dianteira esquerda (motorista)</span>
+                <span class="door-toggle-state">Fechada</span>
+              </button>
+              <button type="button" class="door-toggle" data-door="front-right" aria-pressed="false">
+                <span class="door-toggle-name">Dianteira direita (passageiro)</span>
+                <span class="door-toggle-state">Fechada</span>
+              </button>
+              <button type="button" class="door-toggle" data-door="rear-left" aria-pressed="false">
+                <span class="door-toggle-name">Traseira esquerda</span>
+                <span class="door-toggle-state">Fechada</span>
+              </button>
+              <button type="button" class="door-toggle" data-door="rear-right" aria-pressed="false">
+                <span class="door-toggle-name">Traseira direita</span>
+                <span class="door-toggle-state">Fechada</span>
+              </button>
+            </div>
+            <p id="alert-status" class="alert-status" role="status" aria-live="polite">
+              Inclui mensagens e estados de vários modelos/equipamentos; nem todos
+              se aplicam a um Peugeot 206 2004.
+            </p>
+            <p class="door-note">
+              A mensagem VAN documentada só indica “porta aberta”; os estados
+              selecionados são demonstrativos e não representam o estado real do veículo.
+            </p>
+            <a
+              class="source-link"
+              href="https://github.com/morcibacsi/psa_van_bus_packet_descriptions/blob/master/data/524.json"
+              target="_blank"
+              rel="noreferrer"
+            >Fonte: tabela de mensagens 524</a>
+          </section>
+        </aside>
+      </section>
+
+      <footer>
+        Protótipo de interface — não é um instrumento automotivo homologado.
+      </footer>
+    </main>
+  </body>
+</html>

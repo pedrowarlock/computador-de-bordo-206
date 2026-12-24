@@ -40,7 +40,8 @@ segundos após o último comando da roda. Abaixo da chave multimídia, o card do
 RD4 reúne liga/desliga, SRC, Play/Pausar, FM/AM, bancos, memórias
 M1–M6, RDS, `<<`/`>>`, botões de estação cima/baixo e volume `+`/`−`. Os
 controles de estação e volume do RD4 também estão disponíveis na chave
-multimídia. O SRC alterna entre rádio e CD; com o CD selecionado,
+multimídia, assim como os botões `<<`/`>>` para buscar frequências ou avançar
+faixas. O SRC alterna entre rádio e CD; com o CD selecionado,
 Play inicia na faixa 1 e `<<`/`>>` avançam ou retrocedem as faixas. Durante a
 reprodução, o LCD alterna entre os dois sprites do disco a cada meio segundo
 para simular o giro; pausado, mantém o sprite estático. O tempo avança enquanto

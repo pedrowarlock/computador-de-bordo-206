@@ -82,6 +82,8 @@ const multimediaElements = {
   memoryUp: document.querySelector("#media-memory-up"),
   memoryDown: document.querySelector("#media-memory-down"),
   source: document.querySelector("#media-source"),
+  seekDown: document.querySelector("#media-seek-down"),
+  seekUp: document.querySelector("#media-seek-up"),
   volumeDown: document.querySelector("#media-volume-down"),
   volumeUp: document.querySelector("#media-volume-up"),
   status: document.querySelector("#multimedia-status"),
@@ -393,6 +395,9 @@ function syncMultimediaControls() {
   multimediaElements.source.disabled = !isMultimediaPoweredOn;
   multimediaElements.memoryUp.disabled = !radioActive;
   multimediaElements.memoryDown.disabled = !radioActive;
+  const canSeek = radioActive || (mediaSource === "cd" && cdActive);
+  multimediaElements.seekDown.disabled = !canSeek;
+  multimediaElements.seekUp.disabled = !canSeek;
   multimediaElements.volumeUp.disabled = !isMultimediaPoweredOn;
   multimediaElements.volumeDown.disabled = !isMultimediaPoweredOn;
   radioElements.sourceButton.disabled = !isMultimediaPoweredOn;
@@ -1604,6 +1609,14 @@ multimediaElements.volumeUp.addEventListener("click", () => {
 
 multimediaElements.volumeDown.addEventListener("click", () => {
   adjustVolume(-1);
+});
+
+multimediaElements.seekDown.addEventListener("click", () => {
+  seekMedia(-1);
+});
+
+multimediaElements.seekUp.addEventListener("click", () => {
+  seekMedia(1);
 });
 
 radioElements.volumeUp.addEventListener("click", () => {

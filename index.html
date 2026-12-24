@@ -9,8 +9,8 @@
       content="Simulador de computador de bordo de três linhas para Peugeot 206."
     >
     <title>Computador de bordo 206 — simulador</title>
-    <link rel="stylesheet" href="./style.css?v=99">
-    <script type="module" src="./app.js?v=59"></script>
+    <link rel="stylesheet" href="./style.css?v=100">
+    <script type="module" src="./app.js?v=60"></script>
   </head>
   <body>
     <main class="app">
@@ -185,6 +185,26 @@
                 id="media-source"
                 aria-label="Selecionar fonte multimídia"
               >SRC</button>
+              <div
+                class="multimedia-seek"
+                role="group"
+                aria-label="Frequência ou faixa anterior e seguinte"
+              >
+                <button
+                  type="button"
+                  class="multimedia-key-button"
+                  id="media-seek-down"
+                  aria-label="Frequência ou faixa anterior"
+                  disabled
+                >&lt;&lt;</button>
+                <button
+                  type="button"
+                  class="multimedia-key-button"
+                  id="media-seek-up"
+                  aria-label="Frequência ou faixa seguinte"
+                  disabled
+                >&gt;&gt;</button>
+              </div>
               <div
                 class="multimedia-volume"
                 role="group"

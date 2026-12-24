@@ -421,6 +421,21 @@ h1 {
   gap: 5px;
 }
 
+.multimedia-seek {
+  display: flex;
+  gap: 4px;
+}
+
+.multimedia-seek .multimedia-key-button {
+  width: 34px;
+  font-size: 0.6rem;
+}
+
+.multimedia-seek .multimedia-key-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .multimedia-volume-caption {
   color: #aab4ab;
   font-size: 0.56rem;

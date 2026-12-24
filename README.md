@@ -7,13 +7,16 @@ VAN em um Peugeot 206 2004.
 
 Há um protótipo visual de três linhas com dimensões de tela configuradas para
 116 × 39,5 mm, navegação entre páginas e valores ajustáveis de demonstração.
-O botão da haste alterna entre autonomia, odômetro, consumo médio, consumo
-instantâneo e velocidade média. Data e hora ficam no cabeçalho e a temperatura
-externa permanece na tela. O rótulo da tela selecionada fica no alto à esquerda,
-ao lado do relógio; as abas visuais estão comentadas no HTML, mas a navegação
-pelas telas continua ativa. O valor principal permanece centralizado na mesma
-linha da temperatura, posicionada no canto inferior direito, sem separadores
-horizontais. Os ícones da autonomia, do odômetro e da velocidade média
+O LCD usa a fonte Peugeot 206 MFD v2.
+O botão da haste inicia na tela da data e alterna entre data, autonomia,
+odômetro, consumo médio, consumo instantâneo e velocidade média. A data usa o
+formato DD-MM-AA; a hora fica no cabeçalho sem zero à esquerda (por exemplo,
+8:30). A temperatura externa permanece na tela. O rótulo da tela
+selecionada fica no alto à esquerda, ao lado do relógio; as abas visuais estão
+comentadas no HTML, mas a navegação pelas telas continua ativa. O LCD segue a
+hierarquia de três linhas: relógio e rótulo grandes no alto; leitura principal
+e temperatura grandes na linha inferior. Os ícones da autonomia, do
+odômetro e da velocidade média
 reproduzem os exemplos enviados. O consumo instantâneo mostra traços abaixo de
 30 km/h. A unidade de consumo inicia em km/L e pode ser alternada para L/100 km,
 usando a conversão matemática entre as unidades. Os dados são fictícios e ainda
@@ -73,12 +76,21 @@ não é iniciado. Se a sequência estiver em andamento, ela é interrompida quan
 o alerta é iniciado.
 
 O mock apresenta dois botões junto ao LCD. Segure `SET` por três segundos para
-entrar no menu; dentro dele, `SET` percorre dia, mês, ano, hora, minuto,
-unidades, contraste e idioma. `ADJ` altera o campo selecionado; em data e hora,
-apenas o segmento ativo pisca no LCD. Unidades, contraste e idioma piscam como
-campos únicos. O idioma inicial é português; a opção alterna os textos do LCD
-entre português e inglês. Ao pressionar `SET` na última opção, o menu se fecha
-em vez de voltar ao início. Fora do menu, `ADJ` não tem efeito. O botão
+entrar no menu; a opção selecionada aparece na linha superior, no lugar do
+relógio, no mesmo tamanho do texto dessa linha, e as linhas inferiores ficam
+vazias. `SET` percorre
+idioma, unidade de velocidade (km/h ou mph), unidade de temperatura (°C ou °F),
+formato da hora (24h ou 12h), unidade de consumo e contraste. `ADJ` altera a
+opção selecionada; as opções de configuração piscam como campos únicos. Depois
+do contraste, `SET` abre a edição de hora e data: o relógio fica no alto à
+direita e a data centralizada abaixo, sem as demais informações. `SET` percorre
+hora, minutos, ano, mês e dia; `ADJ` altera o campo selecionado, que pisca na
+própria posição. Depois do dia, `SET` finaliza a edição e retorna à primeira
+tela, a da data. Os padrões são português, km/h, °C e 24h; as unidades
+selecionadas também alteram os valores de velocidade e temperatura exibidos.
+No LCD, a temperatura mostra apenas o valor e o símbolo °; a unidade
+selecionada controla a conversão sem exibir C ou F ao lado da leitura.
+Fora do menu, `ADJ` não tem efeito. O botão
 desenhado na haste da seta avança entre as telas de viagem e sai do modo de
 configuração. Segurá-lo por quatro segundos zera as cinco leituras de viagem e
 inicia uma calibração simulada: as telas mostram traços até que seus controles

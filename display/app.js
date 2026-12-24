@@ -28,6 +28,18 @@ const outputs = {
   temperature: document.querySelector("#temperature-output"),
 };
 
+const clock = document.querySelector("#clock");
+const clockHours = document.querySelector("#clock-hours");
+const clockMinutes = document.querySelector("#clock-minutes");
+const clockSeparator = document.querySelector(".clock-separator");
+const clockPeriod = document.querySelector("#clock-period");
+const pageLabel = document.querySelector("#page-label");
+const settingsDisplay = document.querySelector("#settings-display");
+const settingsLabel = document.querySelector("#settings-label");
+const settingsValue = document.querySelector("#settings-value");
+const lcd = document.querySelector(".lcd");
+const temperatureDisplay = document.querySelector("#temperature-display");
+
 const readingElements = {
   routeIcon: document.querySelector("#reading-route-icon"),
   chevronBefore: document.querySelector("#reading-chevron-before"),
@@ -37,6 +49,10 @@ const readingElements = {
 };
 
 const pages = [
+  {
+    labelKey: "date",
+    value: formatDate,
+  },
   {
     labelKey: "range",
     value: (reading) => `${reading.range} km`,
@@ -68,9 +84,9 @@ const pages = [
   },
   {
     labelKey: "averageSpeed",
-    value: (reading) => `${reading.averageSpeed} km/h`,
+    value: (reading) => formatSpeed(reading.averageSpeed),
     calibrationField: "averageSpeed",
-    calibratingValue: () => "--- km/h",
+    calibratingValue: () => `--- ${speedUnit}`,
     readingIcon: "route",
   },
 ];
@@ -78,6 +94,7 @@ const pages = [
 const lcdTranslations = {
   pt: {
     pages: {
+      date: "DATA",
       range: "AUTONOMIA",
       odometer: "ODÔMETRO",
       averageConsumption: "CONSUMO MÉDIO",
@@ -85,15 +102,19 @@ const lcdTranslations = {
       averageSpeed: "VELOCIDADE MÉDIA",
     },
     settings: {
-      date: "DATA",
-      time: "HORA",
-      units: "UNIDADES",
-      contrast: "CONTRASTE",
-      language: "IDIOMA",
+      language: "Idioma",
+      speedUnit: "Unid. veloc.",
+      temperatureUnit: "Unid. temp.",
+      timeFormat: "Formato hora",
+      date: "Data",
+      time: "Hora",
+      units: "Unid. consumo",
+      contrast: "Contraste",
     },
   },
   en: {
     pages: {
+      date: "DATE",
       range: "RANGE",
       odometer: "ODOMETER",
       averageConsumption: "AVERAGE CONSUMPTION",
@@ -101,11 +122,14 @@ const lcdTranslations = {
       averageSpeed: "AVERAGE SPEED",
     },
     settings: {
-      date: "DATE",
-      time: "TIME",
-      units: "UNITS",
-      contrast: "CONTRAST",
-      language: "LANGUAGE",
+      language: "Language",
+      speedUnit: "Speed unit",
+      temperatureUnit: "Temperature unit",
+      timeFormat: "Time format",
+      date: "Date",
+      time: "Time",
+      units: "Consumption",
+      contrast: "Contrast",
     },
   },
 };
@@ -117,7 +141,12 @@ const englishAlertsByKey = new Map(
 let page = 0;
 let settingsMode = false;
 let selectedSettingIndex = 0;
+let clockEditingMode = false;
+let clockFieldIndex = 0;
 let lcdLanguage = "pt";
+let speedUnit = "km/h";
+let temperatureUnit = "°C";
+let timeFormat = "24h";
 let timeOffsetMinutes = 0;
 let dateOffsetDays = 0;
 let dateOffsetMonths = 0;
@@ -164,11 +193,43 @@ function adjustedDate() {
   return date;
 }
 
-function formatTime() {
-  return new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
+function formatTimeParts() {
+  const parts = new Intl.DateTimeFormat("pt-BR", {
+    hour: "numeric",
     minute: "2-digit",
-  }).format(adjustedDate());
+    hourCycle: timeFormat === "24h" ? "h23" : "h12",
+  }).formatToParts(adjustedDate());
+  return {
+    hours: parts.find((part) => part.type === "hour")?.value ?? "",
+    minutes: parts.find((part) => part.type === "minute")?.value ?? "",
+    period: parts.find((part) => part.type === "dayPeriod")?.value ?? "",
+  };
+}
+
+function formatTime() {
+  const { hours, minutes, period } = formatTimeParts();
+  return `${hours}:${minutes}${period ? ` ${period}` : ""}`;
+}
+
+function formatSpeed(value) {
+  const displayedSpeed = speedUnit === "mph"
+    ? Math.round(value * 0.621371)
+    : value;
+  return `${displayedSpeed} ${speedUnit}`;
+}
+
+function convertTemperature(value) {
+  return temperatureUnit === "°F"
+    ? Math.round(value * 9 / 5 + 32)
+    : value;
+}
+
+function formatTemperature(value) {
+  return `${convertTemperature(value)}${temperatureUnit}`;
+}
+
+function formatLcdTemperature(value) {
+  return `${convertTemperature(value)}°`;
 }
 
 function formatDate() {
@@ -197,48 +258,31 @@ function formatAverageConsumption(value) {
 
 const settings = [
   {
-    labelKey: "date",
-    segmentSeparator: "-",
-    editingSegment: 0,
-    value: formatDate,
+    labelKey: "language",
+    value: () => lcdLanguage === "pt" ? "Português" : "English",
     adjust: () => {
-      dateOffsetDays += 1;
+      lcdLanguage = lcdLanguage === "pt" ? "en" : "pt";
     },
   },
   {
-    labelKey: "date",
-    segmentSeparator: "-",
-    editingSegment: 1,
-    value: formatDate,
+    labelKey: "speedUnit",
+    value: () => speedUnit,
     adjust: () => {
-      dateOffsetMonths += 1;
+      speedUnit = speedUnit === "km/h" ? "mph" : "km/h";
     },
   },
   {
-    labelKey: "date",
-    segmentSeparator: "-",
-    editingSegment: 2,
-    value: formatDate,
+    labelKey: "temperatureUnit",
+    value: () => temperatureUnit,
     adjust: () => {
-      dateOffsetYears += 1;
+      temperatureUnit = temperatureUnit === "°C" ? "°F" : "°C";
     },
   },
   {
-    labelKey: "time",
-    segmentSeparator: ":",
-    editingSegment: 0,
-    value: formatTime,
+    labelKey: "timeFormat",
+    value: () => timeFormat,
     adjust: () => {
-      timeOffsetMinutes += 60;
-    },
-  },
-  {
-    labelKey: "time",
-    segmentSeparator: ":",
-    editingSegment: 1,
-    value: formatTime,
-    adjust: () => {
-      timeOffsetMinutes += 1;
+      timeFormat = timeFormat === "24h" ? "12h" : "24h";
     },
   },
   {
@@ -259,11 +303,42 @@ const settings = [
       );
     },
   },
+];
+
+const clockEditingFields = [
   {
-    labelKey: "language",
-    value: () => lcdLanguage === "pt" ? "PORTUGUÊS" : "ENGLISH",
+    section: "time",
+    segment: 0,
     adjust: () => {
-      lcdLanguage = lcdLanguage === "pt" ? "en" : "pt";
+      timeOffsetMinutes += 60;
+    },
+  },
+  {
+    section: "time",
+    segment: 1,
+    adjust: () => {
+      timeOffsetMinutes += 1;
+    },
+  },
+  {
+    section: "date",
+    segment: 2,
+    adjust: () => {
+      dateOffsetYears += 1;
+    },
+  },
+  {
+    section: "date",
+    segment: 1,
+    adjust: () => {
+      dateOffsetMonths += 1;
+    },
+  },
+  {
+    section: "date",
+    segment: 0,
+    adjust: () => {
+      dateOffsetDays += 1;
     },
   },
 ];
@@ -291,41 +366,60 @@ function currentValues() {
   };
 }
 
+function renderSegments(container, value, separator, selectedSegment) {
+  container.replaceChildren();
+  value.split(separator).forEach((segment, index) => {
+    if (index > 0) {
+      const separatorElement = document.createElement("span");
+      separatorElement.className = "date-separator";
+      separatorElement.textContent = separator;
+      container.append(separatorElement);
+    }
+    const segmentElement = document.createElement("span");
+    segmentElement.textContent = segment;
+    segmentElement.classList.toggle("is-editing", index === selectedSegment);
+    container.append(segmentElement);
+  });
+}
+
+function renderSettingValue(setting) {
+  if (!setting.segmentSeparator) {
+    settingsValue.textContent = setting.value();
+    settingsValue.classList.add("is-editing");
+    return;
+  }
+
+  settingsValue.classList.remove("is-editing");
+  renderSegments(
+    settingsValue,
+    setting.value(),
+    setting.segmentSeparator,
+    setting.editingSegment,
+  );
+}
+
 function render() {
   const value = currentValues();
   const selectedSetting = settings[selectedSettingIndex];
-  const selectedPage = pages[page];
+  const selectedClockField = clockEditingFields[clockFieldIndex];
+  const selectedPage = clockEditingMode ? pages[0] : pages[page];
   const languageText = lcdTranslations[lcdLanguage];
-  const label = settingsMode
-    ? languageText.settings[selectedSetting.labelKey]
-    : languageText.pages[selectedPage.labelKey];
-  const reading = settingsMode
-    ? selectedSetting.value()
+  const reading = clockEditingMode
+    ? formatDate()
     : uncalibratedFields.has(selectedPage.calibrationField)
       ? selectedPage.calibratingValue(value)
-      : selectedPage.value(value);
-  const showRouteIcon = !settingsMode && selectedPage.readingIcon === "route";
-  const showFuelIcon = !settingsMode && selectedPage.readingIcon === "fuel";
+    : selectedPage.value(value);
+  const showRouteIcon = !clockEditingMode && selectedPage.readingIcon === "route";
+  const showFuelIcon = !clockEditingMode && selectedPage.readingIcon === "fuel";
 
-  const selectedSegment = settingsMode && selectedSetting.segmentSeparator;
-  readingElements.value.classList.toggle(
-    "is-editing",
-    settingsMode && !selectedSegment,
-  );
-  if (selectedSegment) {
-    readingElements.value.replaceChildren();
-    reading.split(selectedSegment).forEach((segment, index) => {
-      if (index > 0) {
-        readingElements.value.append(document.createTextNode(selectedSegment));
-      }
-      const segmentElement = document.createElement("span");
-      segmentElement.textContent = segment;
-      segmentElement.classList.toggle(
-        "is-editing",
-        index === selectedSetting.editingSegment,
-      );
-      readingElements.value.append(segmentElement);
-    });
+  readingElements.value.classList.remove("is-editing");
+  if (clockEditingMode) {
+    const selectedDateSegment = selectedClockField.section === "date"
+      ? selectedClockField.segment
+      : -1;
+    renderSegments(readingElements.value, reading, "-", selectedDateSegment);
+  } else if (!clockEditingMode && page === 0) {
+    renderSegments(readingElements.value, reading, "-", -1);
   } else {
     readingElements.value.textContent = reading;
   }
@@ -333,17 +427,33 @@ function render() {
   readingElements.chevronBefore.toggleAttribute("hidden", !showRouteIcon);
   readingElements.chevronAfter.toggleAttribute("hidden", !showFuelIcon);
   readingElements.fuelIcon.toggleAttribute("hidden", !showFuelIcon);
-  document.querySelector("#page-label").textContent = label;
-  document.querySelector("#temperature-display").textContent = `${value.temperature}°`;
+  lcd.classList.toggle("is-clock-editing", clockEditingMode);
+  lcd.classList.toggle("is-settings-menu", settingsMode && !clockEditingMode);
+  pageLabel.hidden = settingsMode;
+  clock.hidden = settingsMode && !clockEditingMode;
+  settingsDisplay.hidden = !settingsMode || clockEditingMode;
+  temperatureDisplay.hidden = clockEditingMode;
+  if (settingsMode && !clockEditingMode) {
+    settingsLabel.textContent =
+      `${languageText.settings[selectedSetting.labelKey]} :`;
+    renderSettingValue(selectedSetting);
+  } else if (!settingsMode) {
+    pageLabel.textContent = languageText.pages[selectedPage.labelKey];
+  }
+  temperatureDisplay.textContent = formatLcdTemperature(value.temperature);
   document.querySelectorAll(".page-tab").forEach((tab, index) => {
     tab.setAttribute("aria-pressed", String(index === page));
   });
 
-  document.querySelector("#page-indicator").textContent = settingsMode
-    ? `CONFIG. ${selectedSettingIndex + 1}/${settings.length}`
-    : `TELA ${page + 1}/${pages.length}`;
+  document.querySelector("#page-indicator").textContent = clockEditingMode
+    ? `AJUSTE ${clockFieldIndex + 1}/${clockEditingFields.length}`
+    : settingsMode
+      ? `CONFIG. ${selectedSettingIndex + 1}/${settings.length}`
+      : `TELA ${page + 1}/${pages.length}`;
   document.querySelector("#settings-help").textContent = settingsMode
-    ? "SET navega · ADJ altera · haste curta volta às telas; haste por 4 s reinicia a calibração."
+    ? clockEditingMode
+      ? "SET avança hora, minutos, ano, mês e dia; ao final retorna à tela da data. ADJ altera o campo."
+      : "SET navega · ADJ altera · após o contraste, SET abre o ajuste de hora e data."
     : uncalibratedFields.size > 0
       ? "CALIBRANDO: ajuste os controles de viagem. Haste por 4 s reinicia; SET por 3 s abre opções."
       : "SET por 3 s abre opções; a haste avança telas e, por 4 s, apaga os dados e reinicia a calibração.";
@@ -358,27 +468,61 @@ function render() {
     ? "--- km"
     : `${value.odometer} km`;
   outputs.averageSpeed.textContent = uncalibratedFields.has("averageSpeed")
-    ? "--- km/h"
-    : `${value.averageSpeed} km/h`;
-  outputs.currentSpeed.textContent = `${value.currentSpeed} km/h`;
-  outputs.temperature.textContent = `${value.temperature} °C`;
+    ? `--- ${speedUnit}`
+    : formatSpeed(value.averageSpeed);
+  outputs.currentSpeed.textContent = formatSpeed(value.currentSpeed);
+  outputs.temperature.textContent = formatTemperature(value.temperature);
+  updateClock();
 }
 
 function updateClock() {
-  document.querySelector("#clock").textContent = formatTime();
+  const { hours, minutes, period } = formatTimeParts();
+  clockHours.textContent = hours;
+  clockMinutes.textContent = minutes;
+  clockPeriod.textContent = period;
+  clockPeriod.hidden = !period;
+  clockHours.classList.toggle(
+    "is-editing",
+    clockEditingMode && clockEditingFields[clockFieldIndex].section === "time"
+      && clockEditingFields[clockFieldIndex].segment === 0,
+  );
+  clockMinutes.classList.toggle(
+    "is-editing",
+    clockEditingMode && clockEditingFields[clockFieldIndex].section === "time"
+      && clockEditingFields[clockFieldIndex].segment === 1,
+  );
+  clock.setAttribute("aria-label", formatTime());
+  clockSeparator.classList.toggle(
+    "is-off",
+    !clockEditingMode && Math.floor(Date.now() / 1000) % 2 === 1,
+  );
 }
 
 function navigateSettings() {
   if (!settingsMode) {
     return;
   }
-  if (selectedSettingIndex === settings.length - 1) {
-    settingsMode = false;
+  if (clockEditingMode) {
+    if (clockFieldIndex === clockEditingFields.length - 1) {
+      clockEditingMode = false;
+      settingsMode = false;
+      page = 0;
+    } else {
+      clockFieldIndex += 1;
+    }
     render();
     return;
   }
-  selectedSettingIndex += 1;
-  render();
+  if (selectedSettingIndex === settings.length - 1) {
+    clockEditingMode = true;
+    clockFieldIndex = 0;
+    render();
+    return;
+  }
+  if (selectedSettingIndex < settings.length - 1) {
+    selectedSettingIndex += 1;
+    render();
+  }
 }
 
 function bindLongPress(button, onLongPress, onShortPress, holdDuration = 4000) {
@@ -487,6 +631,7 @@ bindLongPress(
   () => {
     if (!settingsMode) {
       settingsMode = true;
+      clockEditingMode = false;
       selectedSettingIndex = 0;
       render();
     }
@@ -497,7 +642,11 @@ bindLongPress(
 
 document.querySelector("#settings-adjust").addEventListener("click", () => {
   if (settingsMode) {
-    settings[selectedSettingIndex].adjust();
+    if (clockEditingMode) {
+      clockEditingFields[clockFieldIndex].adjust();
+    } else {
+      settings[selectedSettingIndex].adjust();
+    }
     updateClock();
     render();
   }
@@ -509,6 +658,7 @@ bindLongPress(
   () => {
     page = (page + 1) % pages.length;
     settingsMode = false;
+    clockEditingMode = false;
     render();
   },
 );
@@ -517,6 +667,7 @@ document.querySelectorAll(".page-tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     page = Number(tab.dataset.pageTab);
     settingsMode = false;
+    clockEditingMode = false;
     render();
   });
 });
@@ -731,5 +882,5 @@ copyPixButton.addEventListener("click", async () => {
 
 updateDoorVisual();
 updateClock();
-window.setInterval(updateClock, 30_000);
+window.setInterval(updateClock, 1_000);
 render();

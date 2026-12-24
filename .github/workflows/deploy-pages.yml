@@ -32,6 +32,7 @@ jobs:
         run: |
           mkdir -p _site/display
           cp index.html _site/
+          cp peugeot-206-mfd-v2.ttf _site/
           cp display/app.js display/alerts.js display/alert-translations.js display/comments.js display/comments-config.js display/style.css _site/display/
           cp -R display/assets _site/display/
 

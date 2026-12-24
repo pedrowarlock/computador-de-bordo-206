@@ -34,6 +34,7 @@ const clockMinutes = document.querySelector("#clock-minutes");
 const clockSeparator = document.querySelector(".clock-separator");
 const clockPeriod = document.querySelector("#clock-period");
 const pageLabel = document.querySelector("#page-label");
+const settingsHelp = document.querySelector("#settings-help");
 const settingsDisplay = document.querySelector("#settings-display");
 const settingsLabel = document.querySelector("#settings-label");
 const settingsValue = document.querySelector("#settings-value");
@@ -47,6 +48,107 @@ const readingElements = {
   chevronAfter: document.querySelector("#reading-chevron-after"),
   fuelIcon: document.querySelector("#reading-fuel-icon"),
 };
+const radioElements = {
+  line: document.querySelector("#radio-line"),
+  band: document.querySelector("#radio-band-display"),
+  memory: document.querySelector("#radio-memory-display"),
+  rdsDisplay: document.querySelector("#radio-rds-display"),
+  toggle: document.querySelector("#radio-toggle"),
+  sourceButton: document.querySelector("#radio-source"),
+  bandButtons: {
+    fm: document.querySelector("#radio-band-fm"),
+    am: document.querySelector("#radio-band-am"),
+  },
+  bankNext: document.querySelector("#radio-bank-next"),
+  memoryPresets: Array.from(document.querySelectorAll(".radio-memory-preset")),
+  memoryUp: document.querySelector("#rd4-memory-up"),
+  memoryDown: document.querySelector("#rd4-memory-down"),
+  volumeUp: document.querySelector("#rd4-volume-up"),
+  volumeDown: document.querySelector("#rd4-volume-down"),
+  frequencyDown: document.querySelector("#radio-frequency-down"),
+  frequencyUp: document.querySelector("#radio-frequency-up"),
+  rdsToggle: document.querySelector("#radio-rds-toggle"),
+  status: document.querySelector("#radio-status"),
+  memoryMenu: document.querySelector("#radio-memory-menu"),
+};
+const cdElements = {
+  display: document.querySelector("#cd-playback"),
+  disc: document.querySelector("#cd-disc"),
+  time: document.querySelector("#cd-time-display"),
+  trackDisplay: document.querySelector("#cd-track-display"),
+  playToggle: document.querySelector("#cd-play-toggle"),
+};
+const multimediaElements = {
+  memoryUp: document.querySelector("#media-memory-up"),
+  memoryDown: document.querySelector("#media-memory-down"),
+  source: document.querySelector("#media-source"),
+  volumeDown: document.querySelector("#media-volume-down"),
+  volumeUp: document.querySelector("#media-volume-up"),
+  status: document.querySelector("#multimedia-status"),
+  volumeDisplay: document.querySelector("#volume-display"),
+  volumeLabel: document.querySelector("#volume-label"),
+  volumeBar: document.querySelector("#volume-bar"),
+  volumeFill: document.querySelector("#volume-fill"),
+  volumePointer: document.querySelector("#volume-pointer"),
+  volumeValue: document.querySelector("#volume-value"),
+};
+
+// Cell origins are measured from the six glyph rows in sprite-textos.png.
+const spriteColumns = [
+  131, 213, 294, 375, 456, 537, 618, 699, 780, 862, 943, 1024, 1105,
+  1187, 1267, 1349, 1430, 1511, 1592, 1673, 1754, 1835, 1917, 1998, 2079,
+  2160,
+];
+const spriteRows = [235, 361, 486, 611, 735, 859];
+const spriteCellWidth = 68;
+const spriteBaseFontSize = 40;
+const spriteScaleX = 0.36;
+const spriteScaleY = 0.4;
+const spriteLetterGap = 1.2;
+const spriteCellCharacters = [
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  "abcdefghijklmnopqrstuvwxyz",
+  "0123456789",
+  [
+    ".", ",", ":", ";", "-", "_", "+", "=", "*", "/", "\\", "?", "!", "@",
+    "#", "$", "%", "&", "(", ")", "<", ">", "[", "]", "{", "}",
+  ],
+  "áàâãéêíóôõúçÁÉÍÓÚÇ",
+];
+const spriteGlyphCells = new Map();
+
+spriteCellCharacters.forEach((characters, row) => {
+  Array.from(characters).forEach((character, column) => {
+    spriteGlyphCells.set(character, { row, column });
+  });
+});
+spriteGlyphCells.set("°", { row: 5, column: 0 });
+spriteGlyphCells.set("»", { row: 5, column: 2 });
+
+const spriteUppercaseAccents = [
+  { character: "Â", base: "A", accent: "â", column: 10 },
+  { character: "Ã", base: "A", accent: "ã", column: 11 },
+  { character: "Ô", base: "O", accent: "ô", column: 12 },
+  { character: "Õ", base: "O", accent: "õ", column: 13 },
+];
+
+const {
+  glyphs: spriteGlyphs,
+  icons: spriteIcons,
+  cdDiscBounds,
+} = await loadSpriteFont(lcd);
+cdElements.disc.style.width =
+  `${(cdDiscBounds.width * spriteScaleX) / spriteBaseFontSize}em`;
+cdElements.disc.style.height =
+  `${(cdDiscBounds.height * spriteScaleY) / spriteBaseFontSize}em`;
+readingElements.routeIcon.style.setProperty(
+  "--sprite-icon-mask",
+  `url("${spriteIcons.radar}")`,
+);
+readingElements.fuelIcon.style.setProperty(
+  "--sprite-icon-mask",
+  `url("${spriteIcons.fuel}")`,
+);
 
 const pages = [
   {
@@ -138,7 +240,37 @@ const englishAlertsByKey = new Map(
   alerts.map(({ key, value }) => [key, value]),
 );
 
+assertSpriteTextSupported([
+  ...Object.values(lcdTranslations).flatMap((language) => [
+    ...Object.values(language.pages),
+    ...Object.values(language.settings),
+  ]),
+  ...Object.values(alertTranslations),
+  ...alerts.map(({ value }) => value),
+  "°C 24h km/h L/100 km ---,-",
+  "FM1 AM1 M1 M2 M3 M4 M5 M6 MHz kHz",
+  "104.10 98.70 96.50 101.30 92.30 105.70 810 720 900 1000 1200 1500",
+]);
+
 let page = 0;
+let radioActive = false;
+let radioBand = "fm";
+let radioMemory = "";
+let radioMemoryMenuActive = false;
+let radioMemoryMenuTimer;
+let radioRdsActive = false;
+let cdActive = false;
+let cdPlaying = false;
+let cdSpriteFrame = false;
+let cdSpriteTimer;
+let cdTrackNumber = 1;
+let cdElapsedSeconds = 0;
+let cdPlaybackStartedAt = 0;
+let radioBank = 1;
+let mediaSource = "";
+let volumeLevel = 6;
+let volumeOverlayActive = false;
+let volumeOverlayTimer;
 let settingsMode = false;
 let selectedSettingIndex = 0;
 let clockEditingMode = false;
@@ -159,6 +291,218 @@ let doorAlertTimer;
 let alertSequenceActive = false;
 let currentAlertIsDoorOpen = false;
 let uncalibratedFields = new Set();
+
+const radioMemoryCount = 6;
+const radioMemoryMenuDuration = 3000;
+const maxVolumeLevel = 16;
+const radioPresetFrequencies = {
+  fm: [104.1, 98.7, 96.5, 101.3, 92.3, 105.7],
+  am: [810, 720, 900, 1000, 1200, 1500],
+};
+let radioFrequency = radioPresetFrequencies.fm[0];
+
+function currentRadioFrequency() {
+  const formattedFrequency = radioBand === "fm"
+    ? radioFrequency.toFixed(2)
+    : String(radioFrequency);
+  const unit = radioBand === "fm" ? "MHz" : "kHz";
+  return `${formattedFrequency} ${unit}`;
+}
+
+function currentCdElapsedSeconds() {
+  return cdElapsedSeconds + (cdPlaying
+    ? Math.floor((Date.now() - cdPlaybackStartedAt) / 1000)
+    : 0);
+}
+
+function formatCdElapsedTime() {
+  const elapsedSeconds = currentCdElapsedSeconds();
+  const minutes = String(Math.floor(elapsedSeconds / 60)).padStart(2, "0");
+  const seconds = String(elapsedSeconds % 60).padStart(2, "0");
+  return `${minutes}:${seconds}`;
+}
+
+function syncRadioControls() {
+  const isMultimediaPoweredOn = mediaSource !== "";
+  radioElements.toggle.setAttribute("aria-pressed", String(isMultimediaPoweredOn));
+  radioElements.toggle.setAttribute(
+    "aria-label",
+    isMultimediaPoweredOn ? "Desligar RD4" : "Ligar RD4",
+  );
+  radioElements.toggle.textContent = isMultimediaPoweredOn
+    ? "Desligar RD4"
+    : "Ligar RD4";
+  radioElements.bandButtons.fm.disabled = !radioActive;
+  radioElements.bandButtons.am.disabled = !radioActive;
+  radioElements.bandButtons.fm.setAttribute("aria-pressed", String(radioBand === "fm"));
+  radioElements.bandButtons.am.setAttribute("aria-pressed", String(radioBand === "am"));
+  radioElements.bankNext.disabled = !radioActive;
+  radioElements.bankNext.textContent = `${radioBand.toUpperCase()}${radioBank} ›`;
+  radioElements.bankNext.setAttribute(
+    "aria-label",
+    `Selecionar próximo banco. Banco atual ${radioBand.toUpperCase()}${radioBank}.`,
+  );
+  radioElements.memoryPresets.forEach((button) => {
+    const memory = button.dataset.radioMemory;
+    button.disabled = !radioActive;
+    button.setAttribute("aria-pressed", String(radioActive && radioMemory === memory));
+    button.setAttribute(
+      "aria-label",
+      `Memória M${memory} ${radioBand.toUpperCase()}${radioBank}`,
+    );
+  });
+  radioElements.memoryUp.disabled = !radioActive;
+  radioElements.memoryDown.disabled = !radioActive;
+  radioElements.volumeUp.disabled = !isMultimediaPoweredOn;
+  radioElements.volumeDown.disabled = !isMultimediaPoweredOn;
+  const canSeek = radioActive || (mediaSource === "cd" && cdActive);
+  radioElements.frequencyDown.disabled = !canSeek;
+  radioElements.frequencyUp.disabled = !canSeek;
+  radioElements.rdsToggle.disabled = !radioActive;
+  radioElements.rdsToggle.setAttribute("aria-pressed", String(radioRdsActive));
+  radioElements.rdsToggle.setAttribute(
+    "aria-label",
+    radioRdsActive ? "Desativar RDS" : "Ativar RDS",
+  );
+  radioElements.status.textContent = radioActive
+    ? `Rádio ${radioBand.toUpperCase()}${radioBank} ativo${radioMemory ? `, memória M${radioMemory}` : ""}${radioRdsActive ? ", RDS ativado" : ""}: ${currentRadioFrequency()}.`
+    : cdActive
+      ? `${cdPlaying ? "CD reproduzindo" : "CD pausado"}: faixa T.${String(cdTrackNumber).padStart(2, "0")}.`
+      : "Sistema multimídia desligado.";
+}
+
+function syncCdControls() {
+  cdElements.playToggle.setAttribute("aria-pressed", String(cdPlaying));
+  cdElements.playToggle.disabled = mediaSource !== "cd" || !cdActive;
+  cdElements.playToggle.textContent = cdPlaying
+    ? "Pausar"
+    : "Play";
+}
+
+function syncMultimediaControls() {
+  const isMultimediaPoweredOn = mediaSource !== "";
+  const sourceName = mediaSource === "radio"
+    ? "rádio"
+    : mediaSource === "cd"
+      ? "CD player"
+      : "nenhuma";
+  multimediaElements.source.setAttribute(
+    "aria-label",
+    `Selecionar fonte multimídia. Atual: ${sourceName}.`,
+  );
+  multimediaElements.source.disabled = !isMultimediaPoweredOn;
+  multimediaElements.memoryUp.disabled = !radioActive;
+  multimediaElements.memoryDown.disabled = !radioActive;
+  multimediaElements.volumeUp.disabled = !isMultimediaPoweredOn;
+  multimediaElements.volumeDown.disabled = !isMultimediaPoweredOn;
+  radioElements.sourceButton.disabled = !isMultimediaPoweredOn;
+  radioElements.sourceButton.setAttribute(
+    "aria-label",
+    `Selecionar fonte multimídia. Atual: ${sourceName}.`,
+  );
+  multimediaElements.status.textContent =
+    `Fonte: ${sourceName}; volume ${volumeLevel}.`;
+}
+
+function closeRadioMemoryMenu() {
+  radioMemoryMenuActive = false;
+  window.clearTimeout(radioMemoryMenuTimer);
+  radioMemoryMenuTimer = undefined;
+}
+
+function openRadioMemoryMenu() {
+  radioMemoryMenuActive = true;
+  window.clearTimeout(radioMemoryMenuTimer);
+  radioMemoryMenuTimer = window.setTimeout(() => {
+    radioMemoryMenuActive = false;
+    radioMemoryMenuTimer = undefined;
+    render();
+  }, radioMemoryMenuDuration);
+}
+
+function pauseCdPlayback() {
+  if (cdPlaying) {
+    cdElapsedSeconds = currentCdElapsedSeconds();
+    cdPlaybackStartedAt = 0;
+    cdPlaying = false;
+  }
+}
+
+function updateCdDiscSprite() {
+  const frame = cdPlaying && cdSpriteFrame ? "playing" : "paused";
+  if (cdElements.disc.dataset.spriteFrame === frame) {
+    return;
+  }
+
+  const sprite = frame === "playing" ? spriteIcons.cdPlaying : spriteIcons.cdPaused;
+  cdElements.disc.style.setProperty("--sprite-icon-mask", `url("${sprite}")`);
+  cdElements.disc.dataset.spriteFrame = frame;
+}
+
+function syncCdDiscAnimation() {
+  if (cdPlaying && cdSpriteTimer === undefined) {
+    cdSpriteFrame = false;
+    cdSpriteTimer = window.setInterval(() => {
+      cdSpriteFrame = !cdSpriteFrame;
+      updateCdDiscSprite();
+    }, 500);
+  } else if (!cdPlaying && cdSpriteTimer !== undefined) {
+    window.clearInterval(cdSpriteTimer);
+    cdSpriteTimer = undefined;
+    cdSpriteFrame = false;
+  }
+  updateCdDiscSprite();
+}
+
+function selectMediaSource(source) {
+  closeRadioMemoryMenu();
+  volumeOverlayActive = false;
+  window.clearTimeout(volumeOverlayTimer);
+  volumeOverlayTimer = undefined;
+  mediaSource = source;
+  if (source === "radio") {
+    pauseCdPlayback();
+    radioActive = true;
+    cdActive = false;
+  } else {
+    pauseCdPlayback();
+    radioActive = false;
+    cdActive = true;
+  }
+  syncRadioControls();
+  syncCdControls();
+  syncMultimediaControls();
+  render();
+}
+
+function turnOffMultimedia() {
+  closeRadioMemoryMenu();
+  volumeOverlayActive = false;
+  window.clearTimeout(volumeOverlayTimer);
+  volumeOverlayTimer = undefined;
+  pauseCdPlayback();
+  mediaSource = "";
+  radioActive = false;
+  cdActive = false;
+  syncRadioControls();
+  syncCdControls();
+  syncMultimediaControls();
+  render();
+}
+
+function adjustVolume(amount) {
+  closeRadioMemoryMenu();
+  volumeLevel = Math.max(0, Math.min(maxVolumeLevel, volumeLevel + amount));
+  volumeOverlayActive = true;
+  window.clearTimeout(volumeOverlayTimer);
+  volumeOverlayTimer = window.setTimeout(() => {
+    volumeOverlayActive = false;
+    volumeOverlayTimer = undefined;
+    render();
+  }, 3000);
+  syncMultimediaControls();
+  render();
+}
 
 const tripDataFields = {
   instant: 0,
@@ -366,26 +710,310 @@ function currentValues() {
   };
 }
 
+async function loadSpriteFont(display) {
+  const image = new Image();
+  image.src = new URL("../sprite-textos.png", import.meta.url);
+  try {
+    await image.decode();
+  } catch (error) {
+    throw new Error("Não foi possível carregar sprite-textos.png para o LCD.", {
+      cause: error,
+    });
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) {
+    throw new Error("Não foi possível criar a máscara da fonte em sprite.");
+  }
+
+  context.drawImage(image, 0, 0);
+  const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+  const pixels = imageData.data;
+
+  for (let index = 0; index < pixels.length; index += 4) {
+    const red = pixels[index];
+    const green = pixels[index + 1];
+    const blue = pixels[index + 2];
+    const isGlyphPixel = red > 100
+      && green > 25
+      && green < 160
+      && red > green * 1.3
+      && green > blue * 1.3;
+    pixels[index] = 255;
+    pixels[index + 1] = 255;
+    pixels[index + 2] = 255;
+    pixels[index + 3] = isGlyphPixel ? 255 : 0;
+  }
+
+  function clearPixel(x, y) {
+    if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) {
+      return;
+    }
+    pixels[(y * canvas.width + x) * 4 + 3] = 0;
+  }
+
+  spriteRows.forEach((rowY) => {
+    spriteColumns.forEach((columnX) => {
+      for (let offset = 0; offset < 3; offset += 1) {
+        for (let x = columnX; x <= columnX + spriteCellWidth; x += 1) {
+          clearPixel(x, rowY + offset);
+          clearPixel(x, rowY + 98 + offset);
+        }
+        for (let y = rowY; y <= rowY + 100; y += 1) {
+          clearPixel(columnX + offset, y);
+          clearPixel(columnX + spriteCellWidth - 2 + offset, y);
+        }
+      }
+    });
+  });
+
+  function hasMaskPixel(x, y) {
+    return pixels[(y * canvas.width + x) * 4 + 3] !== 0;
+  }
+
+  function getBoundsInRegion({ left, top, right, bottom }) {
+    let minX = right;
+    let minY = bottom;
+    let maxX = left;
+    let maxY = top;
+
+    for (let y = top; y < bottom; y += 1) {
+      for (let x = left; x < right; x += 1) {
+        if (hasMaskPixel(x, y)) {
+          minX = Math.min(minX, x);
+          minY = Math.min(minY, y);
+          maxX = Math.max(maxX, x);
+          maxY = Math.max(maxY, y);
+        }
+      }
+    }
+
+    if (minX > maxX || minY > maxY) {
+      return undefined;
+    }
+
+    return {
+      x: minX,
+      y: minY,
+      width: maxX - minX + 1,
+      height: maxY - minY + 1,
+    };
+  }
+
+  function getBounds(row, column, topOnly = false) {
+    const rowY = spriteRows[row];
+    const columnX = spriteColumns[column];
+    return getBoundsInRegion({
+      left: columnX + 4,
+      top: rowY + 4,
+      right: columnX + spriteCellWidth - 3,
+      bottom: topOnly ? rowY + 33 : rowY + 97,
+    });
+  }
+
+  function createMaskDataUrl(bounds) {
+    if (!bounds) {
+      throw new Error("Não foi possível localizar um ícone em sprite-textos.png.");
+    }
+    const iconCanvas = document.createElement("canvas");
+    iconCanvas.width = bounds.width;
+    iconCanvas.height = bounds.height;
+    const iconContext = iconCanvas.getContext("2d");
+    if (!iconContext) {
+      throw new Error("Não foi possível criar a máscara de um ícone do LCD.");
+    }
+    const iconData = iconContext.createImageData(bounds.width, bounds.height);
+    for (let y = 0; y < bounds.height; y += 1) {
+      for (let x = 0; x < bounds.width; x += 1) {
+        if (hasMaskPixel(bounds.x + x, bounds.y + y)) {
+          const offset = (y * bounds.width + x) * 4;
+          iconData.data[offset] = 255;
+          iconData.data[offset + 1] = 255;
+          iconData.data[offset + 2] = 255;
+          iconData.data[offset + 3] = 255;
+        }
+      }
+    }
+    iconContext.putImageData(iconData, 0, 0);
+    return iconCanvas.toDataURL("image/png");
+  }
+
+  function copyGlyph(source, destinationX, destinationY) {
+    for (let y = 0; y < source.height; y += 1) {
+      for (let x = 0; x < source.width; x += 1) {
+        if (hasMaskPixel(source.x + x, source.y + y)) {
+          const offset = ((destinationY + y) * canvas.width + destinationX + x) * 4;
+          pixels[offset] = 255;
+          pixels[offset + 1] = 255;
+          pixels[offset + 2] = 255;
+          pixels[offset + 3] = 255;
+        }
+      }
+    }
+  }
+
+  // Build uppercase circumflex/tilde forms missing from the supplied atlas.
+  for (const { character, base, accent, column } of spriteUppercaseAccents) {
+    const baseCell = spriteGlyphCells.get(base);
+    const accentCell = spriteGlyphCells.get(accent);
+    if (!baseCell || !accentCell) {
+      throw new Error(`Não foi possível mapear o acento de ${character} no sprite.`);
+    }
+    const baseBounds = getBounds(baseCell.row, baseCell.column);
+    const accentBounds = getBounds(accentCell.row, accentCell.column, true);
+    if (!baseBounds || !accentBounds) {
+      throw new Error(`Glifo base ou acento ausente no sprite: ${character}.`);
+    }
+    const targetX = spriteColumns[column];
+    const targetY = spriteRows[2];
+    copyGlyph(
+      baseBounds,
+      targetX + Math.floor((spriteCellWidth - baseBounds.width) / 2),
+      targetY + 25,
+    );
+    copyGlyph(
+      accentBounds,
+      targetX + Math.floor((spriteCellWidth - accentBounds.width) / 2),
+      targetY + 6,
+    );
+    spriteGlyphCells.set(character, { row: 2, column });
+  }
+
+  context.putImageData(imageData, 0, 0);
+  display.style.setProperty(
+    "--lcd-sprite-atlas",
+    `url("${canvas.toDataURL("image/png")}")`,
+  );
+  display.style.setProperty(
+    "--lcd-sprite-size",
+    `${(canvas.width * spriteScaleX) / spriteBaseFontSize}em ${(canvas.height * spriteScaleY) / spriteBaseFontSize}em`,
+  );
+
+  const glyphs = new Map();
+  for (const [character, cell] of spriteGlyphCells) {
+    const bounds = getBounds(cell.row, cell.column);
+    if (!bounds) {
+      throw new Error(`Glifo "${character}" sem desenho em sprite-textos.png.`);
+    }
+    glyphs.set(character, { ...bounds, rowY: spriteRows[cell.row] });
+  }
+
+  const cdPlayingBounds = getBoundsInRegion({
+    left: 1040,
+    top: 1060,
+    right: 1310,
+    bottom: 1220,
+  });
+  const cdPausedBounds = getBoundsInRegion({
+    left: 1360,
+    top: 1060,
+    right: 1600,
+    bottom: 1220,
+  });
+  if (!cdPlayingBounds || !cdPausedBounds) {
+    throw new Error("Não foi possível localizar os dois sprites de CD em sprite-textos.png.");
+  }
+
+  // These atlas bounds exclude the cell borders around the car, doors, and CD frames.
+  const icons = {
+    radar: createMaskDataUrl(getBounds(5, 10)),
+    fuel: createMaskDataUrl(getBounds(5, 12)),
+    cdPlaying: createMaskDataUrl(cdPlayingBounds),
+    cdPaused: createMaskDataUrl(cdPausedBounds),
+    car: createMaskDataUrl(
+      getBoundsInRegion({ left: 724, top: 988, right: 1008, bottom: 1430 }),
+    ),
+    "door-left": createMaskDataUrl(
+      getBoundsInRegion({ left: 136, top: 990, right: 399, bottom: 1260 }),
+    ),
+    "door-right": createMaskDataUrl(
+      getBoundsInRegion({ left: 430, top: 990, right: 694, bottom: 1260 }),
+    ),
+  };
+  return {
+    glyphs,
+    icons,
+    cdDiscBounds: {
+      width: Math.max(cdPlayingBounds.width, cdPausedBounds.width),
+      height: Math.max(cdPlayingBounds.height, cdPausedBounds.height),
+    },
+  };
+}
+
+function assertSpriteTextSupported(strings) {
+  for (const text of strings) {
+    for (const character of text.normalize("NFC")) {
+      if (character !== " " && !spriteGlyphs.has(character)) {
+        throw new Error(`O sprite não contém o caractere necessário ao LCD: "${character}".`);
+      }
+    }
+  }
+}
+
+function renderSpriteText(container, text) {
+  const normalizedText = String(text).normalize("NFC");
+  if (container.dataset.spriteText === normalizedText) {
+    return;
+  }
+
+  const glyphElements = [];
+  for (const character of normalizedText) {
+    const glyphElement = document.createElement("span");
+    glyphElement.setAttribute("aria-hidden", "true");
+    if (character === " ") {
+      glyphElement.className = "lcd-sprite-space";
+      glyphElement.style.width = "0.3em";
+    } else {
+      const glyph = spriteGlyphs.get(character);
+      if (!glyph) {
+        throw new Error(`O sprite não contém o caractere necessário ao LCD: "${character}".`);
+      }
+      glyphElement.className = "lcd-sprite-glyph";
+      glyphElement.style.width =
+        `${(glyph.width * spriteScaleX + spriteLetterGap) / spriteBaseFontSize}em`;
+      glyphElement.style.setProperty(
+        "--sprite-mask-x",
+        `${(-glyph.x * spriteScaleX) / spriteBaseFontSize}em`,
+      );
+      glyphElement.style.setProperty(
+        "--sprite-mask-y",
+        `${(-glyph.rowY * spriteScaleY) / spriteBaseFontSize}em`,
+      );
+    }
+    glyphElements.push(glyphElement);
+  }
+
+  container.replaceChildren(...glyphElements);
+  container.setAttribute("aria-label", String(text));
+  container.dataset.spriteText = normalizedText;
+}
+
 function renderSegments(container, value, separator, selectedSegment) {
   container.replaceChildren();
+  delete container.dataset.spriteText;
+  container.setAttribute("aria-label", value);
   value.split(separator).forEach((segment, index) => {
     if (index > 0) {
       const separatorElement = document.createElement("span");
       separatorElement.className = "date-separator";
-      separatorElement.textContent = separator;
+      separatorElement.setAttribute("aria-hidden", "true");
+      renderSpriteText(separatorElement, separator);
       container.append(separatorElement);
     }
     const segmentElement = document.createElement("span");
-    segmentElement.textContent = segment;
     segmentElement.classList.toggle("is-editing", index === selectedSegment);
+    renderSpriteText(segmentElement, segment);
     container.append(segmentElement);
   });
 }
 
 function renderSettingValue(setting) {
   if (!setting.segmentSeparator) {
-    settingsValue.textContent = setting.value();
     settingsValue.classList.add("is-editing");
+    renderSpriteText(settingsValue, setting.value());
     return;
   }
 
@@ -398,30 +1026,95 @@ function renderSettingValue(setting) {
   );
 }
 
+function renderRadioMemoryMenu(isVisible) {
+  radioElements.memoryMenu.hidden = !isVisible;
+  if (!isVisible) {
+    return;
+  }
+
+  const frequencies = radioPresetFrequencies[radioBand];
+  if (!frequencies) {
+    throw new Error(`Banda de rádio desconhecida: ${radioBand}`);
+  }
+
+  radioElements.memoryMenu.setAttribute(
+    "aria-label",
+    `Memórias da rádio ${radioBand.toUpperCase()}${radioBank}`,
+  );
+  const selectedIndex = radioMemory ? Number(radioMemory) - 1 : -1;
+  const options = [];
+  for (let index = 0; index < radioMemoryCount; index += 1) {
+    const frequency = frequencies[index];
+    if (frequency === undefined) {
+      throw new Error(`Frequência ausente na memória M${index + 1}.`);
+    }
+
+    const value = radioBand === "fm" ? frequency.toFixed(2) : String(frequency);
+    const unit = radioBand === "fm" ? "MHz" : "kHz";
+    const option = document.createElement("div");
+    option.className = "radio-memory-option";
+    option.setAttribute("role", "listitem");
+    option.setAttribute("aria-label", `Memória M${index + 1}, ${value} ${unit}`);
+    option.style.gridColumn = String(index < 3 ? 1 : 2);
+    option.style.gridRow = String((index % 3) + 1);
+    if (index === selectedIndex) {
+      option.setAttribute("aria-current", "true");
+    }
+
+    const number = document.createElement("span");
+    number.className = "radio-memory-number";
+    renderSpriteText(number, String(index + 1));
+
+    const frequencyText = document.createElement("span");
+    frequencyText.className = "radio-memory-frequency";
+    renderSpriteText(frequencyText, `${value}${unit}`);
+    option.append(number, frequencyText);
+    options.push(option);
+  }
+  radioElements.memoryMenu.replaceChildren(...options);
+}
+
 function render() {
+  if (settingsMode || clockEditingMode) {
+    closeRadioMemoryMenu();
+  }
+
   const value = currentValues();
   const selectedSetting = settings[selectedSettingIndex];
   const selectedClockField = clockEditingFields[clockFieldIndex];
   const selectedPage = clockEditingMode ? pages[0] : pages[page];
   const languageText = lcdTranslations[lcdLanguage];
+  const isVolumeDisplayed = volumeOverlayActive && !settingsMode && !clockEditingMode;
+  const isRadioDisplayed = radioActive && !settingsMode && !clockEditingMode;
+  const isCdDisplayed = cdActive && !settingsMode && !clockEditingMode;
+  const isRadioMemoryMenuDisplayed = radioMemoryMenuActive
+    && isRadioDisplayed
+    && !isVolumeDisplayed;
   const reading = clockEditingMode
     ? formatDate()
     : uncalibratedFields.has(selectedPage.calibrationField)
       ? selectedPage.calibratingValue(value)
     : selectedPage.value(value);
-  const showRouteIcon = !clockEditingMode && selectedPage.readingIcon === "route";
-  const showFuelIcon = !clockEditingMode && selectedPage.readingIcon === "fuel";
+  const showRouteIcon = !clockEditingMode
+    && selectedPage.readingIcon === "route";
+  const showFuelIcon = !clockEditingMode
+    && selectedPage.readingIcon === "fuel";
 
   readingElements.value.classList.remove("is-editing");
   if (clockEditingMode) {
     const selectedDateSegment = selectedClockField.section === "date"
       ? selectedClockField.segment
       : -1;
-    renderSegments(readingElements.value, reading, "-", selectedDateSegment);
+    renderSegments(
+      readingElements.value,
+      reading,
+      "-",
+      clockEditingMode ? selectedDateSegment : -1,
+    );
   } else if (!clockEditingMode && page === 0) {
     renderSegments(readingElements.value, reading, "-", -1);
   } else {
-    readingElements.value.textContent = reading;
+    renderSpriteText(readingElements.value, reading);
   }
   readingElements.routeIcon.toggleAttribute("hidden", !showRouteIcon);
   readingElements.chevronBefore.toggleAttribute("hidden", !showRouteIcon);
@@ -429,18 +1122,67 @@ function render() {
   readingElements.fuelIcon.toggleAttribute("hidden", !showFuelIcon);
   lcd.classList.toggle("is-clock-editing", clockEditingMode);
   lcd.classList.toggle("is-settings-menu", settingsMode && !clockEditingMode);
-  pageLabel.hidden = settingsMode;
-  clock.hidden = settingsMode && !clockEditingMode;
+  lcd.classList.toggle("is-radio-active", isRadioDisplayed);
+  lcd.classList.toggle("is-cd-active", isCdDisplayed);
+  radioElements.line.hidden = !isRadioDisplayed;
+  radioElements.memory.hidden = !radioMemory;
+  radioElements.rdsDisplay.hidden = !isRadioDisplayed || !radioMemory || !radioRdsActive;
+  renderRadioMemoryMenu(isRadioMemoryMenuDisplayed);
+  cdElements.display.hidden = !isCdDisplayed || isVolumeDisplayed;
+  cdElements.display.setAttribute(
+    "aria-label",
+    `CD ${cdPlaying ? "em reprodução" : "pausado"}, ${formatCdElapsedTime()}, faixa T.${String(cdTrackNumber).padStart(2, "0")}`,
+  );
+  syncCdDiscAnimation();
+  cdElements.trackDisplay.setAttribute(
+    "aria-label",
+    `Faixa T.${String(cdTrackNumber).padStart(2, "0")}`,
+  );
+  renderSpriteText(cdElements.trackDisplay, `T.${String(cdTrackNumber).padStart(2, "0")}`);
+  multimediaElements.volumeDisplay.hidden = !isVolumeDisplayed;
+  multimediaElements.volumeBar.setAttribute("aria-valuenow", String(volumeLevel));
+  multimediaElements.volumeFill.style.width =
+    `${(volumeLevel / maxVolumeLevel) * 100}%`;
+  multimediaElements.volumePointer.style.left =
+    `${(volumeLevel / maxVolumeLevel) * 100}%`;
+  renderSpriteText(multimediaElements.volumeLabel, "Vol");
+  renderSpriteText(multimediaElements.volumeValue, String(volumeLevel));
+  if (isRadioDisplayed) {
+    renderSpriteText(
+      radioElements.band,
+      `${radioBand.toUpperCase()}${radioBank}`,
+    );
+    if (radioMemory) {
+      renderSpriteText(radioElements.memory, `M${radioMemory}`);
+    }
+    if (radioRdsActive) {
+      renderSpriteText(radioElements.rdsDisplay, "RDS");
+    }
+  }
+  pageLabel.hidden = settingsMode || isCdDisplayed || isVolumeDisplayed;
+  clock.hidden = (settingsMode && !clockEditingMode) || isVolumeDisplayed;
   settingsDisplay.hidden = !settingsMode || clockEditingMode;
   temperatureDisplay.hidden = clockEditingMode;
   if (settingsMode && !clockEditingMode) {
-    settingsLabel.textContent =
-      `${languageText.settings[selectedSetting.labelKey]} :`;
+    renderSpriteText(
+      settingsLabel,
+      `${languageText.settings[selectedSetting.labelKey]} :`,
+    );
     renderSettingValue(selectedSetting);
   } else if (!settingsMode) {
-    pageLabel.textContent = languageText.pages[selectedPage.labelKey];
+    renderSpriteText(
+      pageLabel,
+      isRadioDisplayed
+        ? currentRadioFrequency()
+        : languageText.pages[selectedPage.labelKey],
+    );
   }
-  temperatureDisplay.textContent = formatLcdTemperature(value.temperature);
+  const formattedTemperature = formatLcdTemperature(value.temperature);
+  renderSpriteText(temperatureDisplay, formattedTemperature);
+  temperatureDisplay.setAttribute(
+    "aria-label",
+    `Temperatura externa: ${formattedTemperature}`,
+  );
   document.querySelectorAll(".page-tab").forEach((tab, index) => {
     tab.setAttribute("aria-pressed", String(index === page));
   });
@@ -449,14 +1191,33 @@ function render() {
     ? `AJUSTE ${clockFieldIndex + 1}/${clockEditingFields.length}`
     : settingsMode
       ? `CONFIG. ${selectedSettingIndex + 1}/${settings.length}`
-      : `TELA ${page + 1}/${pages.length}`;
-  document.querySelector("#settings-help").textContent = settingsMode
+      : isVolumeDisplayed
+        ? `VOL ${volumeLevel}`
+      : isRadioMemoryMenuDisplayed
+        ? "MEMÓRIAS"
+      : isRadioDisplayed
+        ? `RÁDIO · TELA ${page + 1}/${pages.length}`
+        : isCdDisplayed
+          ? `${cdPlaying ? "CD PLAY" : "CD PAUSADO"} · TELA ${page + 1}/${pages.length}`
+          : `TELA ${page + 1}/${pages.length}`;
+  settingsHelp.textContent = settingsMode
     ? clockEditingMode
       ? "SET avança hora, minutos, ano, mês e dia; ao final retorna à tela da data. ADJ altera o campo."
       : "SET navega · ADJ altera · após o contraste, SET abre o ajuste de hora e data."
-    : uncalibratedFields.size > 0
-      ? "CALIBRANDO: ajuste os controles de viagem. Haste por 4 s reinicia; SET por 3 s abre opções."
-      : "SET por 3 s abre opções; a haste avança telas e, por 4 s, apaga os dados e reinicia a calibração.";
+    : isVolumeDisplayed
+      ? `Volume ${volumeLevel} de ${maxVolumeLevel}. A barra some após 3 segundos.`
+    : isRadioMemoryMenuDisplayed
+      ? "Use cima/baixo para navegar pelas memórias. O menu fecha após 3 segundos."
+    : isRadioDisplayed
+      ? "Use cima/baixo para abrir e selecionar memórias. Banda e frequência são controladas pelos botões do rádio."
+      : isCdDisplayed
+        ? cdPlaying
+          ? "CD em reprodução; o disco gira. Use Pausar para interromper a reprodução."
+          : "CD pausado; o disco permanece parado. Use Play para continuar."
+        : uncalibratedFields.size > 0
+          ? "CALIBRANDO: ajuste os controles de viagem. Haste por 4 s reinicia; SET por 3 s abre opções."
+          : "";
+  settingsHelp.hidden = settingsHelp.textContent === "";
   outputs.instant.textContent = uncalibratedFields.has("instant")
     ? "--- L/100 km"
     : `${Number(fields.instant.value).toFixed(1).replace(".", ",")} L/100 km`;
@@ -477,9 +1238,9 @@ function render() {
 
 function updateClock() {
   const { hours, minutes, period } = formatTimeParts();
-  clockHours.textContent = hours;
-  clockMinutes.textContent = minutes;
-  clockPeriod.textContent = period;
+  renderSpriteText(clockHours, hours);
+  renderSpriteText(clockMinutes, minutes);
+  renderSpriteText(clockPeriod, period);
   clockPeriod.hidden = !period;
   clockHours.classList.toggle(
     "is-editing",
@@ -492,6 +1253,11 @@ function updateClock() {
       && clockEditingFields[clockFieldIndex].segment === 1,
   );
   clock.setAttribute("aria-label", formatTime());
+  renderSpriteText(cdElements.time, formatCdElapsedTime());
+  cdElements.time.setAttribute(
+    "aria-label",
+    `Tempo da faixa: ${formatCdElapsedTime()}`,
+  );
   clockSeparator.classList.toggle(
     "is-off",
     !clockEditingMode && Math.floor(Date.now() / 1000) % 2 === 1,
@@ -679,6 +1445,191 @@ Object.entries(fields).forEach(([name, input]) => {
   });
 });
 
+radioElements.toggle.addEventListener("click", () => {
+  if (mediaSource === "") {
+    selectMediaSource("radio");
+  } else {
+    turnOffMultimedia();
+  }
+});
+
+radioElements.rdsToggle.addEventListener("click", () => {
+  radioRdsActive = !radioRdsActive;
+  syncRadioControls();
+  render();
+});
+
+radioElements.bandButtons.fm.addEventListener("click", () => {
+  selectRadioBand("fm");
+});
+
+radioElements.bandButtons.am.addEventListener("click", () => {
+  selectRadioBand("am");
+});
+
+function selectRadioBand(band) {
+  const bandPresets = radioPresetFrequencies[band];
+  if (!bandPresets) {
+    throw new Error(`Banda de rádio desconhecida: ${band}`);
+  }
+
+  radioBand = band;
+  const presetIndex = radioMemory ? Number(radioMemory) - 1 : 0;
+  radioFrequency = bandPresets[presetIndex];
+  if (radioFrequency === undefined) {
+    throw new Error(`Memória de rádio inválida: M${radioMemory}`);
+  }
+  syncRadioControls();
+  render();
+}
+
+radioElements.bankNext.addEventListener("click", () => {
+  radioBank = (radioBank % 9) + 1;
+  syncRadioControls();
+  render();
+});
+
+radioElements.memoryPresets.forEach((button) => {
+  button.addEventListener("click", () => {
+    const memory = Number(button.dataset.radioMemory);
+    if (!Number.isInteger(memory) || memory < 1 || memory > radioMemoryCount) {
+      throw new Error(`Memória de rádio inválida: ${button.dataset.radioMemory}`);
+    }
+    radioMemory = String(memory);
+    radioFrequency = radioPresetFrequencies[radioBand][memory - 1];
+    closeRadioMemoryMenu();
+    syncRadioControls();
+    render();
+  });
+});
+
+function seekRadioFrequency(direction) {
+  const minimum = radioBand === "fm" ? 87.5 : 530;
+  const maximum = radioBand === "fm" ? 108 : 1700;
+  const step = radioBand === "fm" ? 0.1 : 10;
+  const precision = radioBand === "fm" ? 10 : 1;
+  const nextFrequency = radioFrequency + (direction * step);
+  radioFrequency = nextFrequency > maximum
+    ? minimum
+    : nextFrequency < minimum
+      ? maximum
+      : Math.round(nextFrequency * precision) / precision;
+  radioMemory = "";
+  syncRadioControls();
+  render();
+}
+
+function seekMedia(direction) {
+  if (mediaSource === "cd" && cdActive) {
+    const nextTrack = Math.max(1, Math.min(99, cdTrackNumber + direction));
+    if (nextTrack === cdTrackNumber) {
+      return;
+    }
+    cdTrackNumber = nextTrack;
+    cdElapsedSeconds = 0;
+    cdPlaybackStartedAt = cdPlaying ? Date.now() : 0;
+    syncRadioControls();
+    syncCdControls();
+    render();
+    return;
+  }
+
+  if (radioActive) {
+    seekRadioFrequency(direction);
+  }
+}
+
+radioElements.frequencyDown.addEventListener("click", () => {
+  seekMedia(-1);
+});
+
+radioElements.frequencyUp.addEventListener("click", () => {
+  seekMedia(1);
+});
+
+function selectRadioMemoryFromWheel(direction) {
+  const currentIndex = radioMemory
+    ? Number(radioMemory) - 1
+    : direction > 0 ? -1 : 0;
+  const nextIndex = (currentIndex + direction + radioMemoryCount) % radioMemoryCount;
+  activateRadioFromMemoryWheel();
+  radioMemory = String(nextIndex + 1);
+  radioFrequency = radioPresetFrequencies[radioBand][nextIndex];
+  syncRadioControls();
+  syncCdControls();
+  syncMultimediaControls();
+  openRadioMemoryMenu();
+  render();
+}
+
+function activateRadioFromMemoryWheel() {
+  mediaSource = "radio";
+  volumeOverlayActive = false;
+  window.clearTimeout(volumeOverlayTimer);
+  volumeOverlayTimer = undefined;
+  radioActive = true;
+  pauseCdPlayback();
+  cdActive = false;
+}
+
+multimediaElements.memoryUp.addEventListener("click", () => {
+  selectRadioMemoryFromWheel(-1);
+});
+
+multimediaElements.memoryDown.addEventListener("click", () => {
+  selectRadioMemoryFromWheel(1);
+});
+
+radioElements.memoryUp.addEventListener("click", () => {
+  selectRadioMemoryFromWheel(-1);
+});
+
+radioElements.memoryDown.addEventListener("click", () => {
+  selectRadioMemoryFromWheel(1);
+});
+
+function toggleMediaSource() {
+  if (mediaSource === "") {
+    return;
+  }
+  selectMediaSource(mediaSource === "radio" ? "cd" : "radio");
+}
+
+multimediaElements.source.addEventListener("click", toggleMediaSource);
+radioElements.sourceButton.addEventListener("click", toggleMediaSource);
+
+multimediaElements.volumeUp.addEventListener("click", () => {
+  adjustVolume(1);
+});
+
+multimediaElements.volumeDown.addEventListener("click", () => {
+  adjustVolume(-1);
+});
+
+radioElements.volumeUp.addEventListener("click", () => {
+  adjustVolume(1);
+});
+
+radioElements.volumeDown.addEventListener("click", () => {
+  adjustVolume(-1);
+});
+
+cdElements.playToggle.addEventListener("click", () => {
+  if (mediaSource !== "cd" || !cdActive) {
+    return;
+  }
+  if (cdPlaying) {
+    pauseCdPlayback();
+  } else {
+    cdPlaying = true;
+    cdPlaybackStartedAt = Date.now();
+  }
+  syncRadioControls();
+  syncCdControls();
+  syncMultimediaControls();
+  render();
+});
+
 const alertToast = document.querySelector("#alert-toast");
 const alertMessage = document.querySelector("#alert-message");
 const doorOpenVisual = document.querySelector("#door-open-visual");
@@ -690,39 +1641,26 @@ const doorControls = [...document.querySelectorAll(".door-toggle")];
 const pixCodeElement = document.querySelector("#pix-code");
 const copyPixButton = document.querySelector("#copy-pix-code");
 const pixCopyStatus = document.querySelector("#pix-copy-status");
-const doorIconSources = {
-  "front-left": "./assets/car-door-front-left.png?v=2",
-  "front-right": "./assets/car-door-front-right.png?v=2",
-  "rear-left": "./assets/car-door-rear-left.png?v=2",
-  "rear-right": "./assets/car-door-rear-right.png?v=2",
-};
 const doorLabels = {
   "front-left": "dianteira esquerda (motorista)",
   "front-right": "dianteira direita (passageiro)",
   "rear-left": "traseira esquerda",
   "rear-right": "traseira direita",
 };
-const doorSpritePlacements = {
-  "front-left": { x: 0, y: 1 },
-  "front-right": { x: 60, y: 1 },
-  "rear-left": { x: 4, y: 0 },
-  "rear-right": { x: 60, y: 0 },
+const doorSpriteByPosition = {
+  "front-left": "door-left",
+  "front-right": "door-right",
+  "rear-left": "door-left",
+  "rear-right": "door-right",
 };
-const doorSprites = new Map();
-
-for (const [position, source] of Object.entries(doorIconSources)) {
-  const sprite = new Image();
-  sprite.src = source;
-  await sprite.decode();
-  doorSprites.set(position, sprite);
-}
+const doorPositions = Object.keys(doorLabels);
 
 function getOpenDoors() {
   return doorControls
     .filter((control) => control.getAttribute("aria-pressed") === "true")
     .map((control) => {
       const position = control.dataset.door;
-      if (!doorIconSources[position]) {
+      if (!doorPositions.includes(position)) {
         throw new Error(`Posição de porta desconhecida: ${position}`);
       }
       return position;
@@ -730,43 +1668,36 @@ function getOpenDoors() {
 }
 
 function createDoorSprite(openDoors) {
-  const sprites = openDoors.map((position) => {
-    const sprite = doorSprites.get(position);
+  const car = document.createElement("span");
+  car.className = "door-open-car sprite-icon-mask";
+  car.setAttribute("aria-hidden", "true");
+  car.style.setProperty("--sprite-icon-mask", `url("${spriteIcons.car}")`);
+
+  const doors = openDoors.map((position) => {
+    const door = document.createElement("span");
+    door.className = `door-open-door door-open-${position} sprite-icon-mask`;
+    door.setAttribute("aria-hidden", "true");
+    const sprite = spriteIcons[doorSpriteByPosition[position]];
     if (!sprite) {
       throw new Error(`Sprite de porta não carregado: ${position}`);
     }
-    return { position, sprite };
+    door.style.setProperty("--sprite-icon-mask", `url("${sprite}")`);
+    return door;
   });
-  const canvas = document.createElement("canvas");
-  canvas.width = 274;
-  canvas.height = 302;
-  const context = canvas.getContext("2d");
-  if (!context) {
-    throw new Error("Não foi possível criar o canvas para combinar os sprites das portas.");
-  }
-
-  // The source sprites are tightly cropped, so align them by the car body.
-  sprites.forEach(({ position, sprite }) => {
-    const placement = doorSpritePlacements[position];
-    if (!placement) {
-      throw new Error(`Alinhamento do sprite de porta não definido: ${position}`);
-    }
-    context.drawImage(sprite, placement.x, placement.y);
-  });
-  return canvas.toDataURL("image/png");
+  doorOpenVisual.replaceChildren(car, ...doors);
 }
 
 function updateDoorVisual() {
   const openDoors = getOpenDoors();
   if (openDoors.length > 0) {
-    doorOpenVisual.src = createDoorSprite(openDoors);
+    createDoorSprite(openDoors);
   }
 
-  doorOpenVisual.alt = openDoors.length === 0
+  doorOpenVisual.setAttribute("aria-label", openDoors.length === 0
     ? "Carro visto de cima sem portas abertas."
     : `Carro visto de cima com ${openDoors.length === 1 ? "a porta" : "as portas"} ${openDoors
       .map((position) => doorLabels[position])
-      .join(", ")} ${openDoors.length === 1 ? "aberta" : "abertas"}.`;
+      .join(", ")} ${openDoors.length === 1 ? "aberta" : "abertas"}.`);
 
   if (currentAlertIsDoorOpen) {
     const hasOpenDoors = openDoors.length > 0;
@@ -806,7 +1737,7 @@ function finishAlertSequence(message) {
 }
 
 function showAlert(message, isDoorOpen) {
-  alertMessage.textContent = message;
+  renderSpriteText(alertMessage, message);
   setDoorAlertVisible(isDoorOpen);
   alertToast.hidden = false;
   alertToast.classList.remove("is-visible");
@@ -881,6 +1812,12 @@ copyPixButton.addEventListener("click", async () => {
 });
 
 updateDoorVisual();
+syncRadioControls();
+syncCdControls();
+syncMultimediaControls();
+renderSpriteText(clockSeparator, ":");
+renderSpriteText(readingElements.chevronBefore, "»");
+renderSpriteText(readingElements.chevronAfter, "»");
 updateClock();
 window.setInterval(updateClock, 1_000);
 render();

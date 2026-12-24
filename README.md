@@ -7,7 +7,11 @@ VAN em um Peugeot 206 2004.
 
 Há um protótipo visual de três linhas com dimensões de tela configuradas para
 116 × 39,5 mm, navegação entre páginas e valores ajustáveis de demonstração.
-O LCD usa a fonte Peugeot 206 MFD v2.
+O LCD renderiza os textos usando o atlas de glifos `sprite-textos.png`. O mapa
+inclui letras, números, pontuação, acentos e símbolos; os glifos são coloridos
+com a cor atual do LCD. Os ícones de radar/distância e combustível, o carro e
+os dois símbolos diagonais usados para indicar as quatro portas também vêm
+desse atlas. O workflow do GitHub Pages publica a imagem junto ao simulador.
 O botão da haste inicia na tela da data e alterna entre data, autonomia,
 odômetro, consumo médio, consumo instantâneo e velocidade média. A data usa o
 formato DD-MM-AA; a hora fica no cabeçalho sem zero à esquerda (por exemplo,
@@ -21,6 +25,31 @@ reproduzem os exemplos enviados. O consumo instantâneo mostra traços abaixo de
 30 km/h. A unidade de consumo inicia em km/L e pode ser alternada para L/100 km,
 usando a conversão matemática entre as unidades. Os dados são fictícios e ainda
 não vêm do Arduino ou do veículo.
+Os controles de rádio permitem ativar FM ou AM, escolher um dos nove bancos
+(FM1–FM9 ou AM1–AM9), selecionar as seis memórias M1–M6 e ajustar a
+frequência. As frequências demonstrativas das memórias são compartilhadas
+entre os bancos. A faixa vai de 87,5 a 108,0 MHz em FM e de 530 a 1700 kHz em
+AM. Escolher uma memória sintoniza sua frequência demonstrativa; ajustar a
+frequência pelos botões `<<`/`>>` limpa a indicação da memória. O botão RDS mostra ou
+oculta o indicador ao lado da memória no LCD. M1 em FM usa 104,10 MHz, como na
+referência visual. A roda multimídia percorre M1–M6 e abre uma lista temporária
+com as seis frequências da banda e banco ativos; a memória sintonizada fica
+destacada. Os comandos cima/baixo abrem o menu e sintonizam a memória
+selecionada; enquanto aberto, navegam pelas seis opções. O menu fecha três
+segundos após o último comando da roda. Abaixo da chave multimídia, o card do
+RD4 reúne liga/desliga, SRC, Play/Pausar, FM/AM, bancos, memórias
+M1–M6, RDS, `<<`/`>>`, botões de estação cima/baixo e volume `+`/`−`. Os
+controles de estação e volume do RD4 também estão disponíveis na chave
+multimídia. O SRC alterna entre rádio e CD; com o CD selecionado,
+Play inicia na faixa 1 e `<<`/`>>` avançam ou retrocedem as faixas. Durante a
+reprodução, o LCD alterna entre os dois sprites do disco a cada meio segundo
+para simular o giro; pausado, mantém o sprite estático. O tempo avança enquanto
+toca e é preservado na pausa. Ao desligar o sistema, a reprodução é pausada e
+os indicadores de rádio/CD desaparecem do LCD. Os botões de volume ajustam um
+nível demonstrativo de 0 a 16 e exibem a barra no LCD por três segundos; não há
+áudio real. Com o rádio ligado, o botão da chave de seta continua alternando
+as telas do computador; a frequência e a banda/memória do rádio permanecem
+visíveis enquanto os dados da tela selecionada mudam.
 
 Abra `index.html` no navegador ou sirva a raiz do repositório:
 
@@ -48,28 +77,20 @@ continua sendo executada localmente. Os caminhos relativos dos scripts, estilos
 e imagens permitem que o `index.html` da raiz carregue o simulador hospedado em
 `display/`, sem alterar a URL principal do GitHub Pages.
 
-Os textos do LCD, incluindo alertas e abas, usam Pixelated Display se a fonte
-estiver instalada no sistema. Ela não é incluída no projeto; sem ela, o
-simulador usa a VT323, incluída em `display/assets/fonts` sob a SIL Open Font
-License 1.1, e depois Pixelify Sans. Os avisos de licença estão em
-`display/assets/fonts/OFL-VT323.txt` e
-`display/assets/fonts/OFL-PixelifySans.txt`.
-
 O protótipo também pode percorrer as 94 mensagens da tabela 524 do
 [catálogo PSA VAN](https://github.com/morcibacsi/psa_van_bus_packet_descriptions/blob/master/data/524.json),
 mantendo cada uma na tela por 5 segundos. A lista inclui estados informativos e
 mensagens de equipamentos/modelos distintos; não significa que todas sejam
-suportadas pelo Peugeot 206 2004.
+suportadas pelo Peugeot 206 2004. Os controles de mensagens de alerta ficam
+abaixo do card RD4, junto à coluna do LCD.
 
 As mensagens são exibidas em português e centralizadas numa sobreposição que
 permanece dentro da área do LCD. Quatro controles on/off definem o estado
 demonstrativo das portas; durante o alerta de porta aberta, a ilustração em
 pixel art combina as portas selecionadas, inclusive quando várias estão
 abertas. A tabela 524 não identifica quais portas estão abertas, então esses
-estados não representam o estado real do veículo. Os quatro sprites podem ser
-extraídos novamente da imagem PNG original com
-`python3 display/extract_door_icons.py caminho/para/referencia.png` (requer
-Pillow).
+estados não representam o estado real do veículo. Os dois símbolos diagonais
+do atlas `sprite-textos.png` são posicionados nos lados correspondentes do carro.
 O botão “Exibir porta aberta” mostra o alerta imediatamente por 5 segundos
 somente quando pelo menos uma porta está aberta; sem portas abertas, o alerta
 não é iniciado. Se a sequência estiver em andamento, ela é interrompida quando

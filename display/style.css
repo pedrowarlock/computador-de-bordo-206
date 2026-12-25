@@ -792,6 +792,39 @@ h1 {
   gap: 12px;
 }
 
+.comment-auth-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 14px;
+}
+
+.comment-auth-controls button {
+  padding: 7px 10px;
+  border: 1px solid #4a554d;
+  border-radius: 5px;
+  background: #252d28;
+  color: #e8eee8;
+  font: inherit;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.comment-auth-controls button:hover {
+  border-color: #b5ce9e;
+}
+
+.comment-auth-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.comment-auth-controls [role="status"] {
+  color: #aab4ab;
+  font-size: 0.72rem;
+}
+
 .comment-form label {
   display: grid;
   gap: 6px;
@@ -907,6 +940,15 @@ h1 {
   font-size: 0.78rem;
 }
 
+.comment-pinned-label {
+  padding: 2px 6px;
+  border: 1px solid #758967;
+  border-radius: 999px;
+  color: #c4d8ac;
+  font-size: 0.64rem;
+  font-weight: 600;
+}
+
 .comment-entry time {
   color: #87938a;
   font-size: 0.7rem;
@@ -928,8 +970,16 @@ h1 {
   margin-top: 7px;
 }
 
+.comment-admin-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
 .comment-actions button,
-.comment-replies-toggle {
+.comment-replies-toggle,
+.comment-admin-controls button {
   padding: 0;
   border: 0;
   background: transparent;

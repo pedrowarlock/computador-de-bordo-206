@@ -9,8 +9,8 @@
       content="Simulador de computador de bordo de três linhas para Peugeot 206."
     >
     <title data-i18n="title">Computador de bordo 206 — simulador</title>
-    <link rel="stylesheet" href="./style.css?v=148">
-    <script type="module" src="./app.js?v=91"></script>
+    <link rel="stylesheet" href="./style.css?v=149">
+    <script type="module" src="./app.js?v=92"></script>
   </head>
   <body>
     <main class="app">
@@ -609,6 +609,18 @@
           aria-labelledby="comments-title"
         >
           <h2 id="comments-title" data-i18n="comments">Comentários</h2>
+          <div class="comment-auth-controls">
+            <button type="button" id="comment-github-login" data-i18n="githubLogin">
+              Entrar com GitHub
+            </button>
+            <button
+              type="button"
+              id="comment-github-logout"
+              data-i18n="githubLogout"
+              hidden
+            >Sair</button>
+            <span id="comment-auth-status" role="status" aria-live="polite"></span>
+          </div>
           <form id="comment-form" class="comment-form">
             <label>
               <span data-i18n="name">Nome</span>

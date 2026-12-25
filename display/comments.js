@@ -1,4 +1,5 @@
 import { supabaseCommentsConfig } from "./comments-config.js?v=2";
+import { getSiteLanguage, translate as t } from "./site-language.js";
 
 const form = document.querySelector("#comment-form");
 const nameInput = document.querySelector("#comment-name");
@@ -13,6 +14,9 @@ const pagination = document.querySelector("#comments-pagination");
 const previousPageButton = document.querySelector("#comments-previous");
 const nextPageButton = document.querySelector("#comments-next");
 const pageStatus = document.querySelector("#comments-page-status");
+const githubLoginButton = document.querySelector("#comment-github-login");
+const githubLogoutButton = document.querySelector("#comment-github-logout");
+const authStatus = document.querySelector("#comment-auth-status");
 
 const nameCookie = "psa206-comment-name";
 const avatarCookie = "psa206-comment-avatar";
@@ -122,6 +126,37 @@ try {
   configurationError = error;
 }
 
+let authClient;
+let authSession;
+let authInitializationError;
+let isCommentAdmin = false;
+if (supabase) {
+  try {
+    const { createClient } = await import(
+      "https://esm.sh/@supabase/supabase-js@2.49.1"
+    );
+    authClient = createClient(
+      supabaseCommentsConfig.url,
+      supabaseCommentsConfig.anonKey,
+      {
+        auth: {
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          persistSession: true,
+        },
+      },
+    );
+    const { data, error } = await authClient.auth.getSession();
+    if (error) {
+      throw error;
+    }
+    authSession = data.session;
+  } catch (error) {
+    console.error("Não foi possível inicializar o login com GitHub.", error);
+    authInitializationError = error;
+  }
+}
+
 class SupabaseRequestError extends Error {
   constructor(status, details) {
     super(`Supabase respondeu HTTP ${status}${details ? `: ${details}` : ""}`);
@@ -136,12 +171,16 @@ function apiEndpoint(path) {
 }
 
 async function requestSupabase(path, options = {}) {
+  const headers = {
+    apikey: supabase.anonKey,
+    ...options.headers,
+  };
+  if (authSession?.access_token) {
+    headers.Authorization = `Bearer ${authSession.access_token}`;
+  }
   const response = await fetch(path, {
     ...options,
-    headers: {
-      apikey: supabase.anonKey,
-      ...options.headers,
-    },
+    headers,
   });
 
   if (!response.ok) {
@@ -171,7 +210,7 @@ function requiresSchemaUpdate(error) {
 }
 
 function schemaUpdateMessage() {
-  return "O Supabase precisa ser atualizado. Execute supabase/schema.sql no SQL Editor e recarregue a página.";
+  return "O Supabase precisa ser atualizado. Execute supabase/schema.sql e supabase/github-comment-management.sql no SQL Editor e recarregue a página.";
 }
 
 function readLikeIdentity() {
@@ -351,9 +390,9 @@ function restSelect(endpoint, params, options) {
 async function fetchTopLevelComments(page) {
   const endpoint = apiEndpoint("comments_with_like_counts");
   const response = await restSelect(endpoint, {
-    select: "id,name,message,avatar_path,parent_id,created_at,like_count",
+    select: "id,name,message,avatar_path,parent_id,created_at,like_count,pinned_at",
     parent_id: "is.null",
-    order: "like_count.desc,created_at.desc",
+    order: "pinned_at.desc.nullslast,like_count.desc,created_at.desc",
     limit: String(pageSize),
     offset: String((page - 1) * pageSize),
   }, {
@@ -565,6 +604,7 @@ function createReplyForm(parentComment) {
   replyName.maxLength = 50;
   replyName.required = true;
   replyName.value = nameInput.value.trim() || readCookie(nameCookie) || "";
+  replyName.readOnly = Boolean(authSession);
   nameLabel.append(replyName);
 
   const messageLabel = document.createElement("label");
@@ -646,7 +686,7 @@ function createCommentElement(comment, isReply = false) {
   const date = new Date(comment.created_at);
   const timestamp = document.createElement("time");
   timestamp.dateTime = date.toISOString();
-  timestamp.textContent = new Intl.DateTimeFormat("pt-BR", {
+  timestamp.textContent = new Intl.DateTimeFormat(getSiteLanguage(), {
     dateStyle: "short",
     timeStyle: "short",
   }).format(date);
@@ -654,7 +694,21 @@ function createCommentElement(comment, isReply = false) {
   const message = document.createElement("p");
   message.textContent = comment.message;
   heading.append(author, timestamp);
-  authorContent.append(heading, message, createLikeControls(comment, isReply));
+  if (!isReply && comment.pinned_at) {
+    const pinnedLabel = document.createElement("span");
+    pinnedLabel.className = "comment-pinned-label";
+    pinnedLabel.textContent = t("commentPinned");
+    heading.append(pinnedLabel);
+  }
+  authorContent.append(
+    heading,
+    message,
+    createLikeControls(comment, isReply),
+  );
+  const moderationControls = createModerationControls(comment, isReply);
+  if (moderationControls) {
+    authorContent.append(moderationControls);
+  }
   article.append(createCommentAvatar(comment), authorContent);
 
   if (!isReply) {
@@ -718,6 +772,148 @@ function renderComments() {
   previousPageButton.disabled = currentPage <= 1;
   nextPageButton.disabled = currentPage >= pageCount;
   pageStatus.textContent = `Página ${currentPage} de ${pageCount}`;
+}
+
+function githubUsername(user) {
+  const metadata = user?.user_metadata;
+  const name = metadata?.user_name
+    ?? metadata?.preferred_username
+    ?? metadata?.login;
+  return typeof name === "string" && name.trim()
+    ? name.trim()
+    : "";
+}
+
+function updateAuthLabels() {
+  githubLoginButton.textContent = t("githubLogin");
+  githubLogoutButton.textContent = t("githubLogout");
+  if (!authClient) {
+    authStatus.textContent = t("githubLoginUnavailable");
+  } else if (authSession) {
+    const name = githubUsername(authSession.user) || "GitHub";
+    authStatus.textContent = `${t("githubSignedIn", { name })} ${
+      isCommentAdmin ? t("githubAdmin") : ""
+    }`.trim();
+  } else {
+    authStatus.textContent = t("githubGuest");
+  }
+  renderComments();
+}
+
+async function updateAuthControls(session) {
+  authSession = session;
+  isCommentAdmin = false;
+  githubLoginButton.hidden = Boolean(session) || !authClient;
+  githubLoginButton.disabled = !authClient;
+  githubLogoutButton.hidden = !session;
+  nameInput.readOnly = Boolean(session);
+
+  if (session) {
+    const name = githubUsername(session.user);
+    if (name) {
+      nameInput.value = name;
+    }
+    try {
+      const response = await requestSupabase(
+        apiEndpoint("rpc/is_comment_admin"),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        },
+      );
+      const result = await response.json();
+      if (typeof result !== "boolean") {
+        throw new Error("O Supabase retornou um estado administrativo inválido.");
+      }
+      isCommentAdmin = result;
+    } catch (error) {
+      console.error("Não foi possível verificar o acesso administrativo.", error);
+      authStatus.textContent = t("githubAdminCheckError");
+      renderComments();
+      return;
+    }
+  }
+
+  updateAuthLabels();
+}
+
+async function manageComment(comment, action) {
+  if (!authSession || !isCommentAdmin) {
+    throw new Error("A conta conectada não tem permissão para gerenciar comentários.");
+  }
+
+  const endpoint = apiEndpoint("comments");
+  endpoint.searchParams.set("id", `eq.${comment.id}`);
+  const isPinAction = action === "pin";
+  const response = await requestSupabase(endpoint, {
+    method: isPinAction ? "PATCH" : "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    },
+    ...(isPinAction
+      ? {
+        body: JSON.stringify({
+          pinned_at: comment.pinned_at ? null : new Date().toISOString(),
+        }),
+      }
+      : {}),
+  });
+  const updatedRows = await response.json();
+  if (!Array.isArray(updatedRows) || updatedRows.length !== 1) {
+    throw new Error("O comentário não foi alterado.");
+  }
+
+  await loadComments(currentPage, { quiet: true });
+  commentsStatus.textContent = t(
+    isPinAction ? "commentPinSuccess" : "commentDeleteSuccess",
+  );
+}
+
+function createModerationControls(comment, isReply) {
+  if (!isCommentAdmin) {
+    return null;
+  }
+
+  const controls = document.createElement("div");
+  controls.className = "comment-admin-controls";
+
+  if (!isReply) {
+    const pinButton = document.createElement("button");
+    pinButton.type = "button";
+    pinButton.textContent = t(comment.pinned_at ? "unpinComment" : "pinComment");
+    pinButton.addEventListener("click", async () => {
+      pinButton.disabled = true;
+      try {
+        await manageComment(comment, "pin");
+      } catch (error) {
+        console.error("Não foi possível fixar ou desafixar o comentário.", error);
+        commentsStatus.textContent = t("commentPinError");
+        pinButton.disabled = false;
+      }
+    });
+    controls.append(pinButton);
+  }
+
+  const deleteButton = document.createElement("button");
+  deleteButton.type = "button";
+  deleteButton.textContent = t("deleteComment");
+  deleteButton.addEventListener("click", async () => {
+    if (!window.confirm(t("confirmDeleteComment", { name: comment.name }))) {
+      return;
+    }
+    deleteButton.disabled = true;
+    try {
+      await manageComment(comment, "delete");
+    } catch (error) {
+      console.error("Não foi possível excluir o comentário.", error);
+      commentsStatus.textContent = t("commentDeleteError");
+      deleteButton.disabled = false;
+    }
+  });
+  controls.append(deleteButton);
+  return controls;
 }
 
 function setLikedCommentIds(nextIds) {
@@ -826,6 +1022,16 @@ async function publishComment({ name, message, parentId, avatarPath, avatarFile 
     uploadedAvatar = true;
   }
 
+  const commentRecord = {
+    name,
+    message,
+    avatar_path: avatarPath ?? null,
+    parent_id: parentId ?? null,
+  };
+  if (authSession) {
+    commentRecord.author_user_id = authSession.user.id;
+  }
+
   try {
     await requestSupabase(apiEndpoint("comments"), {
       method: "POST",
@@ -833,12 +1039,7 @@ async function publishComment({ name, message, parentId, avatarPath, avatarFile 
         "Content-Type": "application/json",
         Prefer: "return=minimal",
       },
-      body: JSON.stringify({
-        name,
-        message,
-        avatar_path: avatarPath ?? null,
-        parent_id: parentId ?? null,
-      }),
+      body: JSON.stringify(commentRecord),
     });
   } catch (error) {
     if (uploadedAvatar) {
@@ -878,14 +1079,76 @@ nextPageButton.addEventListener("click", () => {
   loadComments(currentPage + 1).catch(showLoadError);
 });
 
+document.addEventListener("site-language-change", updateAuthLabels);
+
 if (!supabase) {
   submitButton.disabled = true;
+  githubLoginButton.disabled = true;
   commentsStatus.textContent = configurationError
     ? "Configuração inválida. Revise a URL, o bucket e a chave pública do Supabase."
     : "Comentários ainda não configurados. O administrador precisa conectar o Supabase.";
 } else {
   submitButton.disabled = true;
   showRememberedAvatar();
+  githubLoginButton.disabled = !authClient;
+  if (!authClient) {
+    updateAuthLabels();
+  } else {
+    githubLoginButton.addEventListener("click", async () => {
+      githubLoginButton.disabled = true;
+      authStatus.textContent = t("githubLoginRedirect");
+      try {
+        const { error } = await authClient.auth.signInWithOAuth({
+          provider: "github",
+          options: {
+            redirectTo: `${window.location.origin}${window.location.pathname}`,
+            scopes: "read:user",
+          },
+        });
+        if (error) {
+          throw error;
+        }
+      } catch (error) {
+        console.error("Não foi possível iniciar o login com GitHub.", error);
+        authStatus.textContent = t("githubLoginError");
+        githubLoginButton.disabled = false;
+      }
+    });
+
+    githubLogoutButton.addEventListener("click", async () => {
+      githubLogoutButton.disabled = true;
+      try {
+        const { error } = await authClient.auth.signOut();
+        if (error) {
+          throw error;
+        }
+      } catch (error) {
+        console.error("Não foi possível sair da conta GitHub.", error);
+        authStatus.textContent = t("githubLogoutError");
+        githubLogoutButton.disabled = false;
+      }
+    });
+
+    try {
+      await updateAuthControls(authSession);
+    } catch (error) {
+      console.error("Não foi possível atualizar o estado do login.", error);
+      authStatus.textContent = t("githubAdminCheckError");
+    }
+
+    authClient.auth.onAuthStateChange((_event, session) => {
+      authSession = session;
+      queueMicrotask(async () => {
+        try {
+          await updateAuthControls(session);
+          await loadComments(currentPage, { quiet: true });
+        } catch (error) {
+          console.error("Não foi possível atualizar a sessão GitHub.", error);
+          authStatus.textContent = t("githubAdminCheckError");
+        }
+      });
+    });
+  }
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();

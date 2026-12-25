@@ -221,6 +221,33 @@ Supabase. Para ativar o serviço:
    `display/comments-config.js`.
 3. Publique novamente o site.
 
+#### Login GitHub e moderação
+
+Visitantes continuam podendo comentar sem entrar. Para comentar com uma conta,
+ou para usar os controles administrativos:
+
+1. Crie uma **GitHub OAuth App** nas configurações de desenvolvedor do GitHub.
+   Defina a URL inicial como `https://pedrowarlock.github.io/computador-de-bordo-206/`
+   e a callback como
+   `https://fcwmhaedeppvuwayzgvh.supabase.co/auth/v1/callback`.
+2. No Supabase, habilite **Authentication > Providers > GitHub**, informando o
+   Client ID e Client Secret da OAuth App. Em **Authentication > URL
+   Configuration**, configure a URL do GitHub Pages como Site URL e permita
+   também a URL local de desenvolvimento usada para testes.
+3. Execute `supabase/github-comment-management.sql` no SQL Editor. Para um
+   projeto novo, execute primeiro `supabase/schema.sql`; para o projeto de
+   comentários existente, basta aplicar essa migração.
+4. Publique novamente o site. O botão **Entrar com GitHub** inicia a sessão;
+   sem login, o formulário continua disponível como antes.
+
+A conta administrativa é verificada no banco pelo ID numérico imutável do
+GitHub da conta `PedroWarlock` (2616950), não pelo nome de usuário informado no
+formulário ou por metadados editáveis. Somente essa conta pode fixar comentários
+principais e excluir comentários ou respostas. Fixados aparecem antes dos
+demais; excluir um comentário principal também remove suas respostas. Os usuários
+que entrarem com GitHub têm o nome gravado a partir da identidade OAuth
+verificada.
+
 Não use a chave `service_role` no site. Os comentários ficam públicos; a tabela
 permite leitura e envio anônimo, mas não edição ou remoção pelos visitantes.
 As fotos também são públicas, limitadas a PNG, JPG ou WebP de até 2 MB. O nome e
@@ -232,6 +259,55 @@ podem ser expandidas. Curtidas anônimas podem ser desfeitas e são lembradas po
 navegador; limpar os dados locais ou trocar de navegador permite votar novamente.
 Há limites de tamanho; para uma página pública com muito tráfego, pode ser
 necessário acrescentar proteção contra spam e abuso de uploads.
+
+#### Notificações de novos comentários por e-mail
+
+O projeto inclui uma Supabase Edge Function que envia uma notificação para
+`pedro.pinheiro000@htomail.com` quando alguém publica um comentário ou uma
+resposta. O envio usa a API do Resend; o texto do comentário e o nome do autor
+são enviados a esse provedor para compor o e-mail. A integração só começa a
+funcionar depois de configuradas as credenciais e instalados o gatilho e a
+função no projeto Supabase:
+
+1. No Resend, crie uma API key e verifique um domínio para o endereço remetente.
+   No Supabase, em **Edge Function Secrets**, defina `RESEND_API_KEY`,
+   `COMMENT_NOTIFICATION_TO` como `pedro.pinheiro000@htomail.com` e
+   `COMMENT_NOTIFICATION_FROM` como um remetente desse domínio verificado, por
+   exemplo `Computador de bordo 206 <avisos@seu-dominio.com>`.
+2. Gere um segredo aleatório forte (por exemplo, `openssl rand -hex 32`). No
+   SQL Editor do Supabase, execute uma vez, substituindo o placeholder pelo
+   segredo gerado:
+
+   ```sql
+   select vault.create_secret(
+     'https://fcwmhaedeppvuwayzgvh.supabase.co',
+     'comment_notification_project_url'
+   );
+   select vault.create_secret(
+     'COLE_AQUI_O_SEGREDO_ALEATORIO',
+     'comment_notification_webhook_secret'
+   );
+   ```
+
+   Adicione o mesmo segredo como `COMMENT_NOTIFICATION_WEBHOOK_SECRET` nos
+   **Edge Function Secrets**. Ele autentica as chamadas internas do banco; não
+   o coloque no site nem no repositório.
+3. Com o Supabase CLI instalado, vincule o projeto e publique a função:
+
+   ```sh
+   supabase login
+   supabase link --project-ref fcwmhaedeppvuwayzgvh
+   supabase functions deploy notify-comment --no-verify-jwt
+   ```
+
+4. Execute `supabase/comment-notification-trigger.sql` no SQL Editor para
+   habilitar o gatilho assíncrono da tabela de comentários.
+
+O e-mail contém nome, data e texto do comentário e um link para o site. Se uma
+notificação falhar, o comentário ainda é salvo; confira os logs da Edge Function
+e as respostas recentes em `net._http_response`. O Resend exige um remetente de
+domínio verificado. Confira também se o endereço de destino foi digitado
+corretamente antes de configurar.
 
 ## Escopo e segurança
 

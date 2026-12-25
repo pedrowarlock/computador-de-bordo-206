@@ -12,7 +12,8 @@ inclui letras, números, pontuação, acentos e símbolos; os glifos são colori
 com a cor atual do LCD. Os ícones de radar/distância e combustível, o carro e
 os dois símbolos diagonais usados para indicar as quatro portas também vêm
 desse atlas. O workflow do GitHub Pages publica a imagem junto ao simulador.
-O botão da haste inicia na tela da data e alterna entre data, autonomia,
+O card “Chave de seta” usa a imagem transparente `chave_de_seta.png`; o botão
+mapeado na ponta da haste inicia na tela da data e alterna entre data, autonomia,
 odômetro, consumo médio, consumo instantâneo e velocidade média. A data usa o
 formato DD-MM-AA; a hora fica no cabeçalho sem zero à esquerda (por exemplo,
 8:30). A temperatura externa permanece na tela. O rótulo da tela
@@ -25,32 +26,68 @@ reproduzem os exemplos enviados. O consumo instantâneo mostra traços abaixo de
 30 km/h. A unidade de consumo inicia em km/L e pode ser alternada para L/100 km,
 usando a conversão matemática entre as unidades. Os dados são fictícios e ainda
 não vêm do Arduino ou do veículo.
-Os controles de rádio permitem ativar FM ou AM, escolher um dos nove bancos
-(FM1–FM9 ou AM1–AM9), selecionar as seis memórias M1–M6 e ajustar a
-frequência. As frequências demonstrativas das memórias são compartilhadas
-entre os bancos. A faixa vai de 87,5 a 108,0 MHz em FM e de 530 a 1700 kHz em
-AM. Escolher uma memória sintoniza sua frequência demonstrativa; ajustar a
-frequência pelos botões `<<`/`>>` limpa a indicação da memória. O botão RDS mostra ou
-oculta o indicador ao lado da memória no LCD. M1 em FM usa 104,10 MHz, como na
-referência visual. A roda multimídia percorre M1–M6 e abre uma lista temporária
-com as seis frequências da banda e banco ativos; a memória sintonizada fica
-destacada. Os comandos cima/baixo abrem o menu e sintonizam a memória
-selecionada; enquanto aberto, navegam pelas seis opções. O menu fecha três
-segundos após o último comando da roda. Abaixo da chave multimídia, o card do
-RD4 reúne liga/desliga, SRC, Play/Pausar, FM/AM, bancos, memórias
-M1–M6, RDS, `<<`/`>>`, botões de estação cima/baixo e volume `+`/`−`. Os
-controles de estação e volume do RD4 também estão disponíveis na chave
-multimídia, assim como os botões `<<`/`>>` para buscar frequências ou avançar
-faixas. O SRC alterna entre rádio e CD; com o CD selecionado,
-Play inicia na faixa 1 e `<<`/`>>` avançam ou retrocedem as faixas. Durante a
+Os controles de rádio permitem selecionar FM1, FM2 ou AM, escolher as seis
+memórias M1–M6 e ajustar a frequência. As frequências demonstrativas das
+memórias FM são compartilhadas entre FM1 e FM2. `BAND/AST` percorre FM1, FM2 e
+AM.
+Escolher uma memória sintoniza sua frequência demonstrativa. M1 em FM usa
+104,10 MHz, como na referência visual. MAN alterna entre sintonia manual e
+busca automática. Com MAN ativo, os comandos cima/baixo e `<<`/`>>` do RD4,
+assim como `<<`/`>>` da chave multimídia, avançam FM em passos de 0,2 MHz e AM
+em passos de 10 kHz, retornando ao início ou fim da banda nos limites (FM:
+87,5–107,9 MHz; AM: 530–1710 kHz). Com MAN desativado, esses mesmos comandos
+fazem busca pela próxima ou anterior frequência demonstrativa com sinal,
+independente da ordem das memórias; a busca não seleciona M1–M6 e remove o
+indicador de memória sintonizada. Durante a busca, o LCD percorre os valores
+intermediários antes de parar na estação seguinte ou anterior. No CD,
+`<<`/`>>` avançam ou retrocedem as faixas.
+MEMO +/− na chave multimídia percorre M1–M6 e abre uma lista temporária com as
+frequências da banda ativa; a memória selecionada fica destacada. O menu fecha
+três segundos após o último comando MEMO. O card RD4 usa a imagem frontal
+`RD4.png`, com volume, liga/desliga, SOURCE, BAND/AST, MAN, RDS, busca, memórias
+M1–M6 e seleção de estação mapeados nos botões físicos. SOURCE alterna entre
+rádio e CD. RDS e TA são
+ativados nos respectivos botões físicos; TA aparece à direita do indicador
+RDS no LCD. O botão de energia restaura a última fonte: o rádio retorna à
+última estação sintonizada, e o CD inicia automaticamente pela faixa 1. Os
+controles da chave multimídia são mapeados sobre a imagem do comando: MEMO +/−
+percorre as memórias, SRC fica na extremidade arredondada e as pás `<<`/`>>`
+percorrem frequências ou avançam faixas. Com o RD4 desligado, SRC liga o rádio;
+ligado, alterna entre rádio e CD. Com o aparelho desligado, memória, busca e
+volume ficam desabilitados, mas mantêm o realce visual ao passar o cursor.
+O botão redondo com nota musical abre as opções de áudio BASS, TREB, LOUD,
+FAD, BAL e AVC. As setas do RD4 ajustam BASS e TREB de −9 a +9, FAD entre
+alto-falantes traseiros e dianteiros, BAL entre os lados esquerdo e direito, e
+AVC de 0 a 5 para correção automática do volume conforme a velocidade; em LOUD,
+as setas alternam ON/OFF e, quando ativo, LOUD aparece no extremo direito da
+segunda linha do LCD. O botão de nota avança entre as opções e fecha o menu
+depois de AVC. O ajuste aparece na primeira linha, ao lado da barra, sem ocultar
+os indicadores do rádio nem os dados das outras linhas; setas triangulares
+acima e abaixo da barra indicam o valor selecionado. Os modos de ajuste de áudio
+e volume mantêm a altura da primeira linha para não deslocar os indicadores da
+segunda. Os ajustes são
+demonstrativos e não produzem áudio.
+O botão RDS percorre os estados desativado, `RDS` e `(RDS)`; TA continua
+independente.
+O cartão LCD monocromático fica fixo no topo, centralizado, e usa `fundo.png`
+como moldura, preservando a proporção do arquivo e a cor do display. Os cards
+Chave de seta, Chave multimídia, RD4, Mensagens de alerta e Dados de demonstração
+podem ser arrastados entre as duas colunas pela alça `::`; cada coluna tem fluxo
+vertical independente. Ao arrastar, uma cópia elevada do card acompanha o
+ponteiro; com a alça focada, ↑/↓ reorganizam os cards na coluna e ←/→ transferem
+o card para a outra coluna. A posição é salva em cookie por um ano. Comentários
+ocupa a largura das duas colunas e não pode ser movido.
+Os controles de volume `+`/`−` ficam ao lado da imagem, ligados por linhas à
+parte traseira das pás. Com o CD selecionado, a reprodução simulada começa
+automaticamente na faixa 1; `<<`/`>>` avançam ou retrocedem as faixas. Durante a
 reprodução, o LCD alterna entre os dois sprites do disco a cada meio segundo
-para simular o giro; pausado, mantém o sprite estático. O tempo avança enquanto
-toca e é preservado na pausa. Ao desligar o sistema, a reprodução é pausada e
-os indicadores de rádio/CD desaparecem do LCD. Os botões de volume ajustam um
+para simular o giro. Ao desligar o sistema, a reprodução é pausada e os
+indicadores de rádio/CD desaparecem do LCD; ao ligar novamente com CD como
+última fonte, a reprodução recomeça pela faixa 1. Os botões de volume ajustam um
 nível demonstrativo de 0 a 16 e exibem a barra no LCD por três segundos; não há
-áudio real. Com o rádio ligado, o botão da chave de seta continua alternando
-as telas do computador; a frequência e a banda/memória do rádio permanecem
-visíveis enquanto os dados da tela selecionada mudam.
+áudio real. Com o rádio ligado, o botão na ponta da chave de seta continua
+alternando as telas do computador; a frequência e a banda/memória do rádio
+permanecem visíveis enquanto os dados da tela selecionada mudam.
 
 Abra `index.html` no navegador ou sirva a raiz do repositório:
 
@@ -82,8 +119,8 @@ O protótipo também pode percorrer as 94 mensagens da tabela 524 do
 [catálogo PSA VAN](https://github.com/morcibacsi/psa_van_bus_packet_descriptions/blob/master/data/524.json),
 mantendo cada uma na tela por 5 segundos. A lista inclui estados informativos e
 mensagens de equipamentos/modelos distintos; não significa que todas sejam
-suportadas pelo Peugeot 206 2004. Os controles de mensagens de alerta ficam
-abaixo do card RD4, junto à coluna do LCD.
+suportadas pelo Peugeot 206 2004. O card Mensagens de alerta pode ser movido
+entre as colunas e linhas junto com os demais cards do simulador.
 
 As mensagens são exibidas em português e centralizadas numa sobreposição que
 permanece dentro da área do LCD. Quatro controles on/off definem o estado
@@ -97,8 +134,9 @@ somente quando pelo menos uma porta está aberta; sem portas abertas, o alerta
 não é iniciado. Se a sequência estiver em andamento, ela é interrompida quando
 o alerta é iniciado.
 
-O mock apresenta dois botões junto ao LCD. Segure `SET` por três segundos para
-entrar no menu; a opção selecionada aparece na linha superior, no lugar do
+Os botões desenhados na moldura do LCD são clicáveis: `SET` fica à esquerda e
+`ADJ` à direita. Segure `SET` por três segundos para entrar no menu; a opção
+selecionada aparece na linha superior, no lugar do
 relógio, no mesmo tamanho do texto dessa linha, e as linhas inferiores ficam
 vazias. `SET` percorre
 idioma, unidade de velocidade (km/h ou mph), unidade de temperatura (°C ou °F),
@@ -128,10 +166,12 @@ disponibilidade exata varia por versão, motorização, mercado e unidade de
 display. O protocolo de comunicação com o LCD e os sinais do carro ainda não
 foram definidos.
 
-### Ajude o projeto
+### Apoie o projeto e entre em contato
 
-O simulador inclui um QR Code Pix para apoiar o desenvolvimento do computador
-de bordo para Peugeot 206 e 207. O payload está em
+Ao abrir o site, um banner de apoio mostra a mensagem do projeto e um QR Code
+Pix; ele pode ser fechado e reaberto pelo botão flutuante “Ajude o projeto”.
+Outro botão flutuante abre uma nova guia do WhatsApp Web para o contato
+`+55 21 98487-9369`. O payload Pix está em
 `display/assets/pix-payload.txt` e a imagem QR em
 `display/assets/pix-support.svg`. Para regenerar a imagem, instale a dependência
 opcional com `pip install -e ".[qr-generation]"` e execute

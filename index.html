@@ -9,8 +9,8 @@
       content="Simulador de computador de bordo de três linhas para Peugeot 206."
     >
     <title>Computador de bordo 206 — simulador</title>
-    <link rel="stylesheet" href="./style.css?v=100">
-    <script type="module" src="./app.js?v=60"></script>
+    <link rel="stylesheet" href="./style.css?v=144">
+    <script type="module" src="./app.js?v=86"></script>
   </head>
   <body>
     <main class="app">
@@ -22,109 +22,128 @@
         </p>
       </header>
 
-      <section class="workbench" aria-label="Simulador do display">
-        <div class="display-column">
-          <div class="display-heading">
-            <h2>LCD monocromático</h2>
-            <span>116 × 39,5 mm</span>
-          </div>
+      <section
+        class="lcd-card"
+        aria-labelledby="lcd-title"
+      >
+        <div class="display-heading">
+          <h2 id="lcd-title">LCD monocromático</h2>
+          <span>116 × 39,5 mm</span>
+        </div>
 
-          <div class="screen-control-layout">
-            <div class="bezel">
-              <div class="lcd" aria-label="Tela simulada do computador de bordo">
-                <div class="lcd-topline">
-                  <!--
-                  <div class="page-tabs" role="group" aria-label="Selecionar tela do computador de bordo">
-                    <span class="page-tabs-icon" aria-hidden="true">
-                      <svg viewBox="0 0 20 16" aria-hidden="true">
-                        <path d="M5 2h10l1.5 5L18 9v4h-3v-2H5v2H2V9l1.5-2L5 2Z"></path>
-                        <path d="M6 4h8l1 3H5l1-3Z" class="page-tab-window"></path>
-                      </svg>
-                    </span>
-                    <button type="button" class="page-tab" data-page-tab="0" aria-label="Autonomia" aria-pressed="true">1</button>
-                    <button type="button" class="page-tab" data-page-tab="1" aria-label="Odômetro" aria-pressed="false">2</button>
-                    <button type="button" class="page-tab" data-page-tab="2" aria-label="Consumo médio" aria-pressed="false">3</button>
-                    <button type="button" class="page-tab" data-page-tab="3" aria-label="Consumo atual" aria-pressed="false">4</button>
-                    <button type="button" class="page-tab" data-page-tab="4" aria-label="Velocidade média" aria-pressed="false">5</button>
-                  </div>
-                  -->
-                  <div class="cd-playback" id="cd-playback" hidden>
-                    <span
-                      class="cd-disc sprite-icon-mask"
-                      id="cd-disc"
-                      aria-hidden="true"
-                    ></span>
-                    <span id="cd-time-display"></span>
-                    <span id="cd-track-display"></span>
-                  </div>
-                  <div class="volume-display" id="volume-display" hidden>
-                    <span id="volume-label"></span>
-                    <div
-                      class="volume-bar"
-                      id="volume-bar"
-                      role="progressbar"
-                      aria-label="Volume"
-                      aria-valuemin="0"
-                      aria-valuemax="16"
-                      aria-valuenow="6"
-                    >
-                      <span id="volume-fill"></span>
-                      <span id="volume-pointer" aria-hidden="true"></span>
-                    </div>
-                    <span id="volume-value"></span>
-                  </div>
-                  <span id="page-label"></span>
-                  <span id="settings-display" class="settings-display" hidden>
-                    <span id="settings-label"></span>
-                    <span id="settings-value" class="settings-value"></span>
+        <div class="screen-control-layout">
+          <div class="bezel">
+            <div class="lcd" aria-label="Tela simulada do computador de bordo">
+              <div class="lcd-topline">
+                <!--
+                <div class="page-tabs" role="group" aria-label="Selecionar tela do computador de bordo">
+                  <span class="page-tabs-icon" aria-hidden="true">
+                    <svg viewBox="0 0 20 16" aria-hidden="true">
+                      <path d="M5 2h10l1.5 5L18 9v4h-3v-2H5v2H2V9l1.5-2L5 2Z"></path>
+                      <path d="M6 4h8l1 3H5l1-3Z" class="page-tab-window"></path>
+                    </svg>
                   </span>
-                  <time id="clock" aria-label="--:--">
-                    <span id="clock-hours">--</span><span class="clock-separator" aria-hidden="true">:</span><span id="clock-minutes">--</span><span id="clock-period"></span>
-                  </time>
+                  <button type="button" class="page-tab" data-page-tab="0" aria-label="Autonomia" aria-pressed="true">1</button>
+                  <button type="button" class="page-tab" data-page-tab="1" aria-label="Odômetro" aria-pressed="false">2</button>
+                  <button type="button" class="page-tab" data-page-tab="2" aria-label="Consumo médio" aria-pressed="false">3</button>
+                  <button type="button" class="page-tab" data-page-tab="3" aria-label="Consumo atual" aria-pressed="false">4</button>
+                  <button type="button" class="page-tab" data-page-tab="4" aria-label="Velocidade média" aria-pressed="false">5</button>
                 </div>
-                <div class="lcd-middleline" id="radio-line" hidden>
-                  <span id="radio-band-display"></span>
-                  <span id="radio-memory-display" hidden></span>
-                  <span id="radio-rds-display" hidden></span>
+                -->
+                <div class="cd-playback" id="cd-playback" hidden>
+                  <span
+                    class="cd-disc sprite-icon-mask"
+                    id="cd-disc"
+                    aria-hidden="true"
+                  ></span>
+                  <span id="cd-time-display"></span>
+                  <span id="cd-track-display"></span>
                 </div>
-                <div class="lcd-footer">
-                  <div class="lcd-main-reading" id="main-reading" aria-live="polite">
-                    <span
-                      class="reading-icon sprite-icon-mask"
-                      id="reading-route-icon"
-                      aria-hidden="true"
-                      hidden
-                    ></span>
-                    <span class="reading-chevron" id="reading-chevron-before" aria-hidden="true" hidden>»</span>
-                    <span id="reading-value"></span>
-                    <span class="reading-chevron" id="reading-chevron-after" aria-hidden="true" hidden>»</span>
-                    <span
-                      class="reading-icon sprite-icon-mask"
-                      id="reading-fuel-icon"
-                      aria-hidden="true"
-                      hidden
-                    ></span>
+                <div class="volume-display" id="volume-display" hidden>
+                  <span id="volume-label"></span>
+                  <div
+                    class="volume-bar"
+                    id="volume-bar"
+                    role="progressbar"
+                    aria-label="Volume"
+                    aria-valuemin="0"
+                    aria-valuemax="16"
+                    aria-valuenow="6"
+                  >
+                    <span id="volume-fill"></span>
+                    <span id="volume-pointer" aria-hidden="true"></span>
                   </div>
-                  <span id="temperature-display" aria-label="Temperatura externa">--°</span>
+                  <span id="volume-value"></span>
                 </div>
                 <div
-                  class="radio-memory-menu"
-                  id="radio-memory-menu"
-                  role="list"
-                  aria-label="Memórias da rádio"
+                  class="audio-menu-display"
+                  id="audio-menu-display"
                   aria-live="polite"
                   hidden
-                ></div>
-                <div class="alert-toast" id="alert-toast" role="alert" aria-live="assertive" hidden>
-                  <span class="alert-message" id="alert-message"></span>
-                  <div
-                    class="door-open-visual"
-                    id="door-open-visual"
-                    role="img"
-                    aria-label="Carro visto de cima"
-                    hidden
-                  ></div>
+                >
+                  <span id="audio-menu-label"></span>
+                  <span id="audio-menu-minus" aria-hidden="true"></span>
+                  <div class="audio-menu-bar" id="audio-menu-bar" aria-hidden="true">
+                    <span id="audio-menu-fill"></span>
+                    <span id="audio-menu-marker-top"></span>
+                    <span id="audio-menu-marker-bottom"></span>
+                  </div>
+                  <span id="audio-menu-plus" aria-hidden="true"></span>
+                  <span id="audio-menu-value"></span>
                 </div>
+                <span id="page-label"></span>
+                <span id="settings-display" class="settings-display" hidden>
+                  <span id="settings-label"></span>
+                  <span id="settings-value" class="settings-value"></span>
+                </span>
+                <time id="clock" aria-label="--:--">
+                  <span id="clock-hours">--</span><span class="clock-separator" aria-hidden="true">:</span><span id="clock-minutes">--</span><span id="clock-period"></span>
+                </time>
+              </div>
+              <div class="lcd-middleline" id="radio-line" hidden>
+                <span id="radio-band-display"></span>
+                <span id="radio-memory-display" aria-hidden="true"></span>
+                <span id="radio-rds-display" aria-hidden="true"></span>
+                <span id="radio-ta-display" aria-hidden="true"></span>
+                <span id="radio-loudness-display" aria-hidden="true"></span>
+              </div>
+              <div class="lcd-footer">
+                <div class="lcd-main-reading" id="main-reading" aria-live="polite">
+                  <span
+                    class="reading-icon sprite-icon-mask"
+                    id="reading-route-icon"
+                    aria-hidden="true"
+                    hidden
+                  ></span>
+                  <span class="reading-chevron" id="reading-chevron-before" aria-hidden="true" hidden>»</span>
+                  <span id="reading-value"></span>
+                  <span class="reading-chevron" id="reading-chevron-after" aria-hidden="true" hidden>»</span>
+                  <span
+                    class="reading-icon sprite-icon-mask"
+                    id="reading-fuel-icon"
+                    aria-hidden="true"
+                    hidden
+                  ></span>
+                </div>
+                <span id="temperature-display" aria-label="Temperatura externa">--°</span>
+              </div>
+              <div
+                class="radio-memory-menu"
+                id="radio-memory-menu"
+                role="list"
+                aria-label="Memórias da rádio"
+                aria-live="polite"
+                hidden
+              ></div>
+              <div class="alert-toast" id="alert-toast" role="alert" aria-live="assertive" hidden>
+                <span class="alert-message" id="alert-message"></span>
+                <div
+                  class="door-open-visual"
+                  id="door-open-visual"
+                  role="img"
+                  aria-label="Carro visto de cima"
+                  hidden
+                ></div>
               </div>
             </div>
             <div class="side-buttons" role="group" aria-label="Botões laterais do computador de bordo">
@@ -132,220 +151,356 @@
                 type="button"
                 class="hardware-button"
                 id="settings-select"
-                aria-label="Segure por 3 segundos para abrir as opções; pressione para navegar pelo menu"
-              >
-                <strong>SET</strong>
-                <span>3 s</span>
-              </button>
+                aria-label="SET: pressione para navegar; segure por 3 segundos para abrir as opções"
+              ></button>
               <button
                 type="button"
                 class="hardware-button"
                 id="settings-adjust"
-                aria-label="Alterar a opção selecionada no menu"
-              >
-                <strong>ADJ</strong>
-                <span>Alterar</span>
-              </button>
+                aria-label="ADJ: alterar a opção selecionada no menu"
+              ></button>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div class="stalk-control" role="group" aria-label="Botão na chave de seta">
-            <button
-              type="button"
-              class="stalk-button"
-              id="stalk-next-screen"
-              aria-label="Pressione para avançar; segure por 4 segundos para zerar os dados e reiniciar a calibração"
-            >›</button>
-            <span class="stalk-caption">Botão na chave de seta</span>
+      <section
+        class="workbench"
+        aria-label="Controles do simulador"
+        data-card-group="simulator-layout"
+      >
+        <div
+          class="card-column"
+          data-card-column="left"
+          data-card-column-label="esquerda"
+          role="group"
+          aria-label="Coluna esquerda"
+        ></div>
+        <div
+          class="card-column"
+          data-card-column="right"
+          data-card-column-label="direita"
+          role="group"
+          aria-label="Coluna direita"
+        ></div>
+        <section
+          class="stalk-control"
+          aria-labelledby="stalk-title"
+          data-movable-card="stalk"
+          data-default-column="left"
+        >
+          <h2 id="stalk-title">Chave de seta</h2>
+          <div class="stalk-control-layout" role="group" aria-label="Botão na chave de seta">
+            <div class="stalk-device">
+              <img
+                src="../chave_de_seta.png?v=1"
+                alt="Chave de seta do Peugeot 206 com botão na ponta"
+                width="414"
+                height="120"
+              >
+              <button
+                type="button"
+                class="stalk-button"
+                id="stalk-next-screen"
+                aria-label="Pressione para avançar; segure por 4 segundos para zerar os dados e reiniciar a calibração"
+              ></button>
+            </div>
+            <span class="stalk-caption">Botão na ponta da chave</span>
             <span class="page-indicator" id="page-indicator" aria-live="polite"></span>
           </div>
-          <section class="multimedia-control" aria-labelledby="multimedia-title">
-            <h2 id="multimedia-title">Chave multimídia</h2>
-            <div class="multimedia-key">
-              <div
-                class="multimedia-wheel"
-                role="group"
-                aria-label="Roda multimídia: use cima e baixo para abrir e navegar nas memórias"
+        </section>
+        <section
+          class="multimedia-control"
+          aria-labelledby="multimedia-title"
+          data-movable-card="multimedia"
+          data-default-column="right"
+        >
+          <h2 id="multimedia-title">Chave multimídia</h2>
+          <div class="multimedia-remote-stage">
+            <div class="multimedia-device">
+              <img
+                src="../chave%20multimidia.png?v=3"
+                alt="Chave multimídia com botões de memória, SRC, avançar e retroceder"
+                width="406"
+                height="295"
               >
-                <button
-                  type="button"
-                  id="media-memory-up"
-                  aria-label="Rádio, memória anterior"
-                >▲</button>
-                <span class="multimedia-wheel-body" aria-hidden="true"></span>
-                <button
-                  type="button"
-                  id="media-memory-down"
-                  aria-label="Rádio, memória seguinte"
-                >▼</button>
-              </div>
               <button
                 type="button"
-                class="multimedia-key-button"
+                class="multimedia-hotspot multimedia-hotspot-memory-up"
+                id="media-memory-up"
+                aria-label="Abrir menu de memórias e selecionar a anterior"
+                aria-disabled="true"
+              ></button>
+              <button
+                type="button"
+                class="multimedia-hotspot multimedia-hotspot-memory-down"
+                id="media-memory-down"
+                aria-label="Abrir menu de memórias e selecionar a seguinte"
+                aria-disabled="true"
+              ></button>
+              <button
+                type="button"
+                class="multimedia-hotspot multimedia-hotspot-source"
                 id="media-source"
                 aria-label="Selecionar fonte multimídia"
-              >SRC</button>
-              <div
-                class="multimedia-seek"
-                role="group"
-                aria-label="Frequência ou faixa anterior e seguinte"
-              >
-                <button
-                  type="button"
-                  class="multimedia-key-button"
-                  id="media-seek-down"
-                  aria-label="Frequência ou faixa anterior"
-                  disabled
-                >&lt;&lt;</button>
-                <button
-                  type="button"
-                  class="multimedia-key-button"
-                  id="media-seek-up"
-                  aria-label="Frequência ou faixa seguinte"
-                  disabled
-                >&gt;&gt;</button>
-              </div>
-              <div
-                class="multimedia-volume"
-                role="group"
-                aria-label="Controles de volume"
-              >
-                <button
-                  type="button"
-                  class="multimedia-key-button"
-                  id="media-volume-down"
-                  aria-label="Diminuir volume"
-                >−</button>
-                <span class="multimedia-volume-caption">VOL</span>
-                <button
-                  type="button"
-                  class="multimedia-key-button"
-                  id="media-volume-up"
-                  aria-label="Aumentar volume"
-                >+</button>
-              </div>
-            </div>
-            <p id="multimedia-status" role="status" aria-live="polite">
-              Selecione uma fonte; volume 6.
-            </p>
-          </section>
-          <section class="radio-demo car-radio" aria-labelledby="radio-title">
-            <h3 id="radio-title">RD4</h3>
-            <div class="radio-primary-controls">
-              <button type="button" id="radio-toggle" aria-pressed="false">
-                Ligar RD4
-              </button>
+              ></button>
               <button
                 type="button"
-                id="radio-source"
-                aria-label="Selecionar fonte multimídia"
-                disabled
-              >SRC</button>
-              <button type="button" id="cd-play-toggle" aria-pressed="false" disabled>
-                Play
-              </button>
+                class="multimedia-hotspot multimedia-hotspot-seek-up"
+                id="media-seek-up"
+                aria-label="Frequência ou faixa seguinte"
+                aria-disabled="true"
+              ></button>
               <button
                 type="button"
-                id="radio-bank-next"
-                aria-label="Selecionar próximo banco"
-                disabled
-              >FM1 ›</button>
+                class="multimedia-hotspot multimedia-hotspot-seek-down"
+                id="media-seek-down"
+                aria-label="Frequência ou faixa anterior"
+                aria-disabled="true"
+              ></button>
             </div>
-            <div class="radio-band-buttons" role="group" aria-label="Banda do rádio">
+            <div class="multimedia-volume-callouts" role="group" aria-label="Controles de volume">
               <button
                 type="button"
-                class="radio-band-button"
-                id="radio-band-fm"
-                aria-pressed="true"
-                disabled
-              >FM</button>
+                class="multimedia-volume-button multimedia-volume-up"
+                id="media-volume-up"
+                aria-label="Aumentar volume"
+                aria-disabled="true"
+              >+</button>
               <button
                 type="button"
-                class="radio-band-button"
-                id="radio-band-am"
-                aria-pressed="false"
-                disabled
-              >AM</button>
+                class="multimedia-volume-button multimedia-volume-down"
+                id="media-volume-down"
+                aria-label="Diminuir volume"
+                aria-disabled="true"
+              >−</button>
+              <span class="multimedia-volume-caption" aria-hidden="true">VOL</span>
             </div>
-            <div class="radio-memory-buttons" role="group" aria-label="Memórias da rádio">
-              <button type="button" class="radio-memory-preset" data-radio-memory="1" aria-label="Memória M1" aria-pressed="false" disabled>1</button>
-              <button type="button" class="radio-memory-preset" data-radio-memory="2" aria-label="Memória M2" aria-pressed="false" disabled>2</button>
-              <button type="button" class="radio-memory-preset" data-radio-memory="3" aria-label="Memória M3" aria-pressed="false" disabled>3</button>
-              <button type="button" class="radio-memory-preset" data-radio-memory="4" aria-label="Memória M4" aria-pressed="false" disabled>4</button>
-              <button type="button" class="radio-memory-preset" data-radio-memory="5" aria-label="Memória M5" aria-pressed="false" disabled>5</button>
-              <button type="button" class="radio-memory-preset" data-radio-memory="6" aria-label="Memória M6" aria-pressed="false" disabled>6</button>
-            </div>
-            <div class="rd4-hardware-controls">
-              <div class="rd4-memory-wheel" role="group" aria-label="Selecionar estação anterior ou seguinte">
-                <button type="button" id="rd4-memory-up" aria-label="Estação anterior" disabled>▲</button>
-                <button type="button" id="rd4-memory-down" aria-label="Estação seguinte" disabled>▼</button>
-              </div>
-              <div class="rd4-volume-controls" role="group" aria-label="Volume do RD4">
-                <button type="button" id="rd4-volume-down" aria-label="Diminuir volume" disabled>−</button>
-                <span aria-hidden="true">VOL</span>
-                <button type="button" id="rd4-volume-up" aria-label="Aumentar volume" disabled>+</button>
-              </div>
-            </div>
-            <div class="radio-tuning-controls">
-              <button
-                type="button"
-                id="radio-rds-toggle"
-                aria-label="Ativar RDS"
-                aria-pressed="false"
-                disabled
-              >RDS</button>
-              <div class="radio-seek-buttons" role="group" aria-label="Sintonia ou faixa anterior e seguinte">
-                <button type="button" id="radio-frequency-down" aria-label="Frequência ou faixa anterior" disabled>&lt;&lt;</button>
-                <button type="button" id="radio-frequency-up" aria-label="Frequência ou faixa seguinte" disabled>&gt;&gt;</button>
-              </div>
-            </div>
-            <p id="radio-status" class="radio-status" role="status" aria-live="polite">
-              Sistema multimídia desligado.
-            </p>
-          </section>
-          <section class="alert-demo" aria-labelledby="alerts-title">
-            <h3 id="alerts-title">Mensagens de alerta</h3>
-            <p>
-              Percorre as 94 mensagens da tabela 524 da referência, uma por vez,
-              com 5 segundos de duração cada.
-            </p>
-            <div class="alert-actions">
-              <button type="button" id="start-alerts">Iniciar sequência</button>
-              <button type="button" id="show-door-alert">Exibir porta aberta</button>
-              <button type="button" id="stop-alerts" disabled>Parar</button>
-            </div>
-            <div class="door-controls" role="group" aria-label="Estado das quatro portas">
-              <span class="door-controls-title">Estado das portas</span>
-              <button type="button" class="door-toggle" data-door="front-left" aria-pressed="false">
-                <span class="door-toggle-name">Dianteira esquerda (motorista)</span>
-                <span class="door-toggle-state">Fechada</span>
-              </button>
-              <button type="button" class="door-toggle" data-door="front-right" aria-pressed="false">
-                <span class="door-toggle-name">Dianteira direita (passageiro)</span>
-                <span class="door-toggle-state">Fechada</span>
-              </button>
-              <button type="button" class="door-toggle" data-door="rear-left" aria-pressed="false">
-                <span class="door-toggle-name">Traseira esquerda</span>
-                <span class="door-toggle-state">Fechada</span>
-              </button>
-              <button type="button" class="door-toggle" data-door="rear-right" aria-pressed="false">
-                <span class="door-toggle-name">Traseira direita</span>
-                <span class="door-toggle-state">Fechada</span>
-              </button>
-            </div>
-            <p id="alert-status" class="alert-status" role="status" aria-live="polite">
-              Inclui mensagens e estados de vários modelos/equipamentos; nem todos
-              se aplicam a um Peugeot 206 2004.
-            </p>
-            <p class="door-note">
-              A mensagem VAN documentada só indica “porta aberta”; os estados
-              selecionados são demonstrativos e não representam o estado real do veículo.
-            </p>
-          </section>
-          <p class="controls-hint" id="settings-help" hidden></p>
-        </div>
-
-        <aside class="controls" aria-labelledby="controls-title">
+            <span
+              class="multimedia-volume-line multimedia-volume-line-up"
+              aria-hidden="true"
+            ></span>
+            <span
+              class="multimedia-volume-line multimedia-volume-line-down"
+              aria-hidden="true"
+            ></span>
+          </div>
+          <p id="multimedia-status" role="status" aria-live="polite">
+            Selecione uma fonte; volume 6.
+          </p>
+        </section>
+        <section
+          class="radio-demo car-radio"
+          aria-labelledby="radio-title"
+          data-movable-card="rd4"
+          data-default-column="left"
+        >
+          <h3 id="radio-title">RD4</h3>
+          <div class="rd4-image-stage">
+            <img
+              src="../RD4.png?v=1"
+              alt="Painel frontal do rádio RD4 com botões de volume, fonte, ajustes de áudio, sintonia e memórias"
+              width="3100"
+              height="1160"
+            >
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-power"
+              id="radio-toggle"
+              aria-pressed="false"
+              aria-label="Ligar RD4"
+            >Ligar RD4</button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-volume-up"
+              id="rd4-volume-up"
+              aria-label="Aumentar volume"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-volume-down"
+              id="rd4-volume-down"
+              aria-label="Diminuir volume"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-band"
+              id="radio-bank-next"
+              aria-label="Alternar banda entre FM1, FM2 e AM"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-source"
+              id="radio-source"
+              aria-label="Alternar entre rádio e CD"
+              disabled
+            </button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-station-up"
+              id="rd4-tune-up"
+              aria-label="Frequência seguinte"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-station-down"
+              id="rd4-tune-down"
+              aria-label="Frequência anterior"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-audio-menu"
+              id="radio-audio-menu"
+              aria-label="Abrir menu de áudio"
+              aria-pressed="false"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-rds"
+              id="radio-rds-toggle"
+              aria-label="Ativar RDS"
+              aria-pressed="false"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-ta"
+              id="radio-ta-toggle"
+              aria-label="Ativar TA"
+              aria-pressed="false"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-seek-down"
+              id="radio-frequency-down"
+              aria-label="Frequência anterior ou faixa anterior"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-seek-up"
+              id="radio-frequency-up"
+              aria-label="Frequência seguinte ou faixa seguinte"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-man"
+              id="radio-man-toggle"
+              aria-label="Ativar sintonia manual (MAN)"
+              aria-pressed="false"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-preset rd4-hotspot-preset-1 radio-memory-preset"
+              data-radio-memory="1"
+              aria-label="Memória M1"
+              aria-pressed="false"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-preset rd4-hotspot-preset-2 radio-memory-preset"
+              data-radio-memory="2"
+              aria-label="Memória M2"
+              aria-pressed="false"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-preset rd4-hotspot-preset-3 radio-memory-preset"
+              data-radio-memory="3"
+              aria-label="Memória M3"
+              aria-pressed="false"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-preset rd4-hotspot-preset-4 radio-memory-preset"
+              data-radio-memory="4"
+              aria-label="Memória M4"
+              aria-pressed="false"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-preset rd4-hotspot-preset-5 radio-memory-preset"
+              data-radio-memory="5"
+              aria-label="Memória M5"
+              aria-pressed="false"
+              disabled
+            ></button>
+            <button
+              type="button"
+              class="rd4-hotspot rd4-hotspot-preset rd4-hotspot-preset-6 radio-memory-preset"
+              data-radio-memory="6"
+              aria-label="Memória M6"
+              aria-pressed="false"
+              disabled
+            ></button>
+          </div>
+          <p id="radio-status" class="radio-status" role="status" aria-live="polite">
+            Sistema multimídia desligado.
+          </p>
+        </section>
+        <section
+          class="alert-demo"
+          aria-labelledby="alerts-title"
+          data-movable-card="alerts"
+          data-default-column="right"
+        >
+          <h3 id="alerts-title">Mensagens de alerta</h3>
+          <p>
+            Percorre as 94 mensagens da tabela 524 da referência, uma por vez,
+            com 5 segundos de duração cada.
+          </p>
+          <div class="alert-actions">
+            <button type="button" id="start-alerts">Iniciar sequência</button>
+            <button type="button" id="show-door-alert">Exibir porta aberta</button>
+            <button type="button" id="stop-alerts" disabled>Parar</button>
+          </div>
+          <div class="door-controls" role="group" aria-label="Estado das quatro portas">
+            <span class="door-controls-title">Estado das portas</span>
+            <button type="button" class="door-toggle" data-door="front-left" aria-pressed="false">
+              <span class="door-toggle-name">Dianteira esquerda (motorista)</span>
+              <span class="door-toggle-state">Fechada</span>
+            </button>
+            <button type="button" class="door-toggle" data-door="front-right" aria-pressed="false">
+              <span class="door-toggle-name">Dianteira direita (passageiro)</span>
+              <span class="door-toggle-state">Fechada</span>
+            </button>
+            <button type="button" class="door-toggle" data-door="rear-left" aria-pressed="false">
+              <span class="door-toggle-name">Traseira esquerda</span>
+              <span class="door-toggle-state">Fechada</span>
+            </button>
+            <button type="button" class="door-toggle" data-door="rear-right" aria-pressed="false">
+              <span class="door-toggle-name">Traseira direita</span>
+              <span class="door-toggle-state">Fechada</span>
+            </button>
+          </div>
+          <p id="alert-status" class="alert-status" role="status" aria-live="polite">
+            Inclui mensagens e estados de vários modelos/equipamentos; nem todos
+            se aplicam a um Peugeot 206 2004.
+          </p>
+          <p class="door-note">
+            A mensagem VAN documentada só indica “porta aberta”; os estados
+            selecionados são demonstrativos e não representam o estado real do veículo.
+          </p>
+        </section>
+        <aside
+          class="controls"
+          aria-labelledby="controls-title"
+          data-movable-card="controls"
+          data-default-column="left"
+        >
           <h2 id="controls-title">Dados de demonstração</h2>
           <p>
             Valores fictícios para testar a interface. Ainda não há ligação ao
@@ -399,9 +554,13 @@
 
         </aside>
       </section>
+      <p class="controls-hint" id="settings-help" hidden></p>
 
       <div class="community-layout">
-        <section class="comments" aria-labelledby="comments-title">
+        <section
+          class="comments"
+          aria-labelledby="comments-title"
+        >
           <h2 id="comments-title">Comentários</h2>
           <form id="comment-form" class="comment-form">
             <label>
@@ -457,21 +616,30 @@
             <button type="button" id="comments-next">Próxima</button>
           </nav>
         </section>
-        <section class="support-project" aria-labelledby="support-title">
-          <div class="support-copy">
-            <p class="eyebrow">APOIE O DESENVOLVIMENTO</p>
-            <h2 id="support-title">Ajude o projeto</h2>
-            <p>
-              Este projeto independente busca desenvolver um computador de bordo
-              para os Peugeot 206 e 207. O objetivo é mapear todos os comandos e
-              mensagens da PSA, desenvolver o hardware necessário e criar o
-              sistema do computador de bordo.
-            </p>
-            <p>
-              Sua contribuição ajuda a viabilizar protótipos, componentes e testes
-              para avançar esse trabalho.
-            </p>
-          </div>
+      </div>
+
+      <aside
+        class="support-banner"
+        id="support-banner"
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby="support-title"
+      >
+        <button
+          type="button"
+          class="support-banner-close"
+          id="close-support-banner"
+          aria-label="Fechar mensagem de apoio"
+        >×</button>
+        <p class="eyebrow">APOIE O DESENVOLVIMENTO</p>
+        <h2 id="support-title">Ajude o projeto</h2>
+        <p>
+          Este projeto independente busca desenvolver um computador de bordo
+          para os Peugeot 206 e 207, mapear comandos e mensagens da PSA e criar
+          o hardware necessário. Sua contribuição ajuda a viabilizar protótipos,
+          componentes e testes.
+        </p>
+        <div class="support-banner-details">
           <figure class="pix-card">
             <img
               src="./assets/pix-support.svg"
@@ -489,9 +657,35 @@
               <span id="pix-copy-status" role="status" aria-live="polite"></span>
             </div>
           </div>
-        </section>
+        </div>
+      </aside>
+
+      <div class="floating-actions" aria-label="Ações rápidas">
+        <button
+          type="button"
+          class="floating-action support-action"
+          id="show-support-banner"
+          aria-controls="support-banner"
+          aria-expanded="true"
+        >
+          <span aria-hidden="true">♥</span>
+          <span>Ajude o projeto</span>
+        </button>
+        <a
+          class="floating-action whatsapp-action"
+          href="https://web.whatsapp.com/send?phone=5521984879369"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Abrir conversa no WhatsApp em uma nova guia"
+          title="Fale conosco pelo WhatsApp"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.1 1.6 5.9L.2 24l6.5-1.7a11.8 11.8 0 0 0 5.4 1.3h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6-3.5-8.3ZM12.2 21.6a9.8 9.8 0 0 1-5-1.4l-.4-.2-3.9 1 1-3.8-.3-.4a9.7 9.7 0 0 1-1.5-5.1c0-5.4 4.4-9.8 9.8-9.8 2.6 0 5.1 1 6.9 2.9a9.7 9.7 0 0 1 2.9 6.9c0 5.5-4.4 9.9-9.8 9.9Zm5.4-7.4c-.3-.1-1.6-.8-1.9-.9-.2-.1-.4-.1-.6.1-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6.1-.1.3-.3.4-.5l.3-.4c.1-.2 0-.4 0-.5-.1-.1-.6-1.4-.8-1.9-.2-.5-.4-.4-.6-.4H8.1c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.3 3.9.6.3 1.1.4 1.5.6.6.2 1.2.2 1.7.1.5-.1 1.6-.7 1.8-1.3.2-.7.2-1.2.1-1.3-.1-.1-.3-.2-.6-.3Z"/>
+          </svg>
+        </a>
       </div>
 
+      <p id="card-move-status" class="card-move-status" role="status" aria-live="polite"></p>
       <footer>
         Protótipo de interface — não é um instrumento automotivo homologado.
       </footer>

@@ -57,7 +57,72 @@ input {
 }
 
 .intro {
+  position: relative;
   margin-bottom: 34px;
+}
+
+.site-language-picker {
+  position: absolute;
+  z-index: 5;
+  top: -34px;
+  right: 0;
+}
+
+html[dir="rtl"] .site-language-picker {
+  right: auto;
+  left: 0;
+}
+
+html[dir="rtl"] .site-language-options {
+  right: auto;
+  left: 0;
+}
+
+.site-language-trigger,
+.site-language-option {
+  display: grid;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 5px;
+  place-items: center;
+  border: 1px solid #58645b;
+  border-radius: 8px;
+  background: #202724;
+  cursor: pointer;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.site-language-trigger:hover,
+.site-language-option:hover {
+  border-color: #b5ce9e;
+  background: #303935;
+}
+
+.site-language-trigger:focus-visible,
+.site-language-option:focus-visible {
+  outline: 2px solid #b5ce9e;
+  outline-offset: 2px;
+}
+
+.site-language-options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 40px);
+  gap: 5px;
+  max-height: min(60vh, 360px);
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid #58645b;
+  border-radius: 10px;
+  background: #1b211e;
+  box-shadow: 0 8px 24px #0009;
+}
+
+.site-language-options[hidden] {
+  display: none;
 }
 
 .eyebrow {
@@ -345,6 +410,7 @@ h1 {
 }
 
 .lcd {
+  direction: ltr;
   --lcd-main-font-size: clamp(9px, 4.6cqw, 31px);
   position: absolute;
   top: 27.17%;
@@ -1662,6 +1728,13 @@ select:focus-visible {
   left: 23.7%;
   width: 7.5%;
   height: 18%;
+}
+
+.rd4-hotspot-eject {
+  top: 22%;
+  right: 6%;
+  width: 5%;
+  height: 12%;
 }
 
 .rd4-hotspot-source {

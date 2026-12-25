@@ -8,16 +8,35 @@
       name="description"
       content="Simulador de computador de bordo de três linhas para Peugeot 206."
     >
-    <title>Computador de bordo 206 — simulador</title>
-    <link rel="stylesheet" href="./style.css?v=144">
-    <script type="module" src="./app.js?v=86"></script>
+    <title data-i18n="title">Computador de bordo 206 — simulador</title>
+    <link rel="stylesheet" href="./style.css?v=148">
+    <script type="module" src="./app.js?v=91"></script>
   </head>
   <body>
     <main class="app">
       <header class="intro">
-        <p class="eyebrow">PROJETO PSA VAN 206</p>
-        <h1>Computador de bordo Peugeot 206/207</h1>
-        <p class="subtitle">
+        <div class="site-language-picker" id="site-language-picker">
+          <button
+            type="button"
+            class="site-language-trigger"
+            id="site-language-trigger"
+            aria-label="Select site language"
+            data-i18n-aria="selectLanguage"
+            aria-expanded="false"
+            aria-controls="site-language-options"
+          ><span id="site-language-current" aria-hidden="true">🇬🇧</span></button>
+          <div
+            class="site-language-options"
+            id="site-language-options"
+            role="group"
+            aria-label="Available languages"
+            data-i18n-aria="availableLanguages"
+            hidden
+          ></div>
+        </div>
+        <p class="eyebrow" data-i18n="project">PROJETO PSA VAN 206</p>
+        <h1 data-i18n="heading">Computador de bordo Peugeot 206/207</h1>
+        <p class="subtitle" data-i18n="subtitle">
           Protótipo visual de três linhas · Peugeot 206 2004
         </p>
       </header>
@@ -27,13 +46,13 @@
         aria-labelledby="lcd-title"
       >
         <div class="display-heading">
-          <h2 id="lcd-title">LCD monocromático</h2>
+          <h2 id="lcd-title" data-i18n="lcdTitle">LCD monocromático</h2>
           <span>116 × 39,5 mm</span>
         </div>
 
         <div class="screen-control-layout">
           <div class="bezel">
-            <div class="lcd" aria-label="Tela simulada do computador de bordo">
+            <div class="lcd" aria-label="Tela simulada do computador de bordo" data-i18n-aria="lcdA11y">
               <div class="lcd-topline">
                 <!--
                 <div class="page-tabs" role="group" aria-label="Selecionar tela do computador de bordo">
@@ -66,6 +85,7 @@
                     id="volume-bar"
                     role="progressbar"
                     aria-label="Volume"
+                    data-i18n-aria="volume"
                     aria-valuemin="0"
                     aria-valuemax="16"
                     aria-valuenow="6"
@@ -125,13 +145,14 @@
                     hidden
                   ></span>
                 </div>
-                <span id="temperature-display" aria-label="Temperatura externa">--°</span>
+                <span id="temperature-display" aria-label="Temperatura externa" data-i18n-aria="temperature">--°</span>
               </div>
               <div
                 class="radio-memory-menu"
                 id="radio-memory-menu"
                 role="list"
                 aria-label="Memórias da rádio"
+                data-i18n-aria="radioMemory"
                 aria-live="polite"
                 hidden
               ></div>
@@ -142,22 +163,25 @@
                   id="door-open-visual"
                   role="img"
                   aria-label="Carro visto de cima"
+                  data-i18n-aria="carTop"
                   hidden
                 ></div>
               </div>
             </div>
-            <div class="side-buttons" role="group" aria-label="Botões laterais do computador de bordo">
+            <div class="side-buttons" role="group" aria-label="Botões laterais do computador de bordo" data-i18n-aria="sideButtons">
               <button
                 type="button"
                 class="hardware-button"
                 id="settings-select"
                 aria-label="SET: pressione para navegar; segure por 3 segundos para abrir as opções"
+                data-i18n-aria="setHelp"
               ></button>
               <button
                 type="button"
                 class="hardware-button"
                 id="settings-adjust"
                 aria-label="ADJ: alterar a opção selecionada no menu"
+                data-i18n-aria="adjHelp"
               ></button>
             </div>
           </div>
@@ -167,6 +191,7 @@
       <section
         class="workbench"
         aria-label="Controles do simulador"
+        data-i18n-aria="simulatorControls"
         data-card-group="simulator-layout"
       >
         <div
@@ -175,6 +200,7 @@
           data-card-column-label="esquerda"
           role="group"
           aria-label="Coluna esquerda"
+          data-i18n-aria="leftColumn"
         ></div>
         <div
           class="card-column"
@@ -182,6 +208,7 @@
           data-card-column-label="direita"
           role="group"
           aria-label="Coluna direita"
+          data-i18n-aria="rightColumn"
         ></div>
         <section
           class="stalk-control"
@@ -189,12 +216,13 @@
           data-movable-card="stalk"
           data-default-column="left"
         >
-          <h2 id="stalk-title">Chave de seta</h2>
-          <div class="stalk-control-layout" role="group" aria-label="Botão na chave de seta">
+          <h2 id="stalk-title" data-i18n="stalk">Chave de seta</h2>
+          <div class="stalk-control-layout" role="group" aria-label="Botão na chave de seta" data-i18n-aria="stalkGroup">
             <div class="stalk-device">
               <img
                 src="../chave_de_seta.png?v=1"
                 alt="Chave de seta do Peugeot 206 com botão na ponta"
+                data-i18n-alt="stalkImage"
                 width="414"
                 height="120"
               >
@@ -203,9 +231,10 @@
                 class="stalk-button"
                 id="stalk-next-screen"
                 aria-label="Pressione para avançar; segure por 4 segundos para zerar os dados e reiniciar a calibração"
+                data-i18n-aria="stalkLongPress"
               ></button>
             </div>
-            <span class="stalk-caption">Botão na ponta da chave</span>
+            <span class="stalk-caption" data-i18n="stalkButton">Botão na ponta da chave</span>
             <span class="page-indicator" id="page-indicator" aria-live="polite"></span>
           </div>
         </section>
@@ -215,12 +244,13 @@
           data-movable-card="multimedia"
           data-default-column="right"
         >
-          <h2 id="multimedia-title">Chave multimídia</h2>
+          <h2 id="multimedia-title" data-i18n="multimedia">Chave multimídia</h2>
           <div class="multimedia-remote-stage">
             <div class="multimedia-device">
               <img
                 src="../chave%20multimidia.png?v=3"
                 alt="Chave multimídia com botões de memória, SRC, avançar e retroceder"
+                data-i18n-alt="remoteImage"
                 width="406"
                 height="295"
               >
@@ -229,6 +259,7 @@
                 class="multimedia-hotspot multimedia-hotspot-memory-up"
                 id="media-memory-up"
                 aria-label="Abrir menu de memórias e selecionar a anterior"
+                data-i18n-aria="nextMemory"
                 aria-disabled="true"
               ></button>
               <button
@@ -236,6 +267,7 @@
                 class="multimedia-hotspot multimedia-hotspot-memory-down"
                 id="media-memory-down"
                 aria-label="Abrir menu de memórias e selecionar a seguinte"
+                data-i18n-aria="previousMemory"
                 aria-disabled="true"
               ></button>
               <button
@@ -249,6 +281,7 @@
                 class="multimedia-hotspot multimedia-hotspot-seek-up"
                 id="media-seek-up"
                 aria-label="Frequência ou faixa seguinte"
+                data-i18n-aria="nextTrack"
                 aria-disabled="true"
               ></button>
               <button
@@ -256,6 +289,7 @@
                 class="multimedia-hotspot multimedia-hotspot-seek-down"
                 id="media-seek-down"
                 aria-label="Frequência ou faixa anterior"
+                data-i18n-aria="previousTrack"
                 aria-disabled="true"
               ></button>
             </div>
@@ -265,6 +299,7 @@
                 class="multimedia-volume-button multimedia-volume-up"
                 id="media-volume-up"
                 aria-label="Aumentar volume"
+                data-i18n-aria="volumeUp"
                 aria-disabled="true"
               >+</button>
               <button
@@ -272,6 +307,7 @@
                 class="multimedia-volume-button multimedia-volume-down"
                 id="media-volume-down"
                 aria-label="Diminuir volume"
+                data-i18n-aria="volumeDown"
                 aria-disabled="true"
               >−</button>
               <span class="multimedia-volume-caption" aria-hidden="true">VOL</span>
@@ -295,9 +331,10 @@
           data-movable-card="rd4"
           data-default-column="left"
         >
-          <h3 id="radio-title">RD4</h3>
+          <h3 id="radio-title" data-i18n="radioHeading">RD4</h3>
           <div class="rd4-image-stage">
             <img
+              id="radio-image"
               src="../RD4.png?v=1"
               alt="Painel frontal do rádio RD4 com botões de volume, fonte, ajustes de áudio, sintonia e memórias"
               width="3100"
@@ -305,10 +342,20 @@
             >
             <button
               type="button"
+              class="rd4-hotspot rd4-hotspot-eject"
+              id="radio-eject"
+              aria-pressed="false"
+              aria-label="Eject CD"
+              data-i18n-aria="ejectCd"
+            ></button>
+            <button
+              type="button"
               class="rd4-hotspot rd4-hotspot-power"
               id="radio-toggle"
               aria-pressed="false"
-              aria-label="Ligar RD4"
+              aria-label="Turn on RD4"
+              data-i18n-aria="powerOn"
+              data-i18n="powerOn"
             >Ligar RD4</button>
             <button
               type="button"
@@ -457,40 +504,40 @@
           data-movable-card="alerts"
           data-default-column="right"
         >
-          <h3 id="alerts-title">Mensagens de alerta</h3>
-          <p>
+          <h3 id="alerts-title" data-i18n="alerts">Mensagens de alerta</h3>
+          <p data-i18n="alertDescription">
             Percorre as 94 mensagens da tabela 524 da referência, uma por vez,
             com 5 segundos de duração cada.
           </p>
           <div class="alert-actions">
-            <button type="button" id="start-alerts">Iniciar sequência</button>
-            <button type="button" id="show-door-alert">Exibir porta aberta</button>
-            <button type="button" id="stop-alerts" disabled>Parar</button>
+            <button type="button" id="start-alerts" data-i18n="startSequence">Iniciar sequência</button>
+            <button type="button" id="show-door-alert" data-i18n="showDoor">Exibir porta aberta</button>
+            <button type="button" id="stop-alerts" disabled data-i18n="stop">Parar</button>
           </div>
-          <div class="door-controls" role="group" aria-label="Estado das quatro portas">
-            <span class="door-controls-title">Estado das portas</span>
+          <div class="door-controls" role="group" aria-label="Estado das quatro portas" data-i18n-aria="doors">
+            <span class="door-controls-title" data-i18n="doorState">Estado das portas</span>
             <button type="button" class="door-toggle" data-door="front-left" aria-pressed="false">
-              <span class="door-toggle-name">Dianteira esquerda (motorista)</span>
-              <span class="door-toggle-state">Fechada</span>
+              <span class="door-toggle-name" data-i18n="frontLeft">Dianteira esquerda (motorista)</span>
+              <span class="door-toggle-state" data-i18n="closed">Fechada</span>
             </button>
             <button type="button" class="door-toggle" data-door="front-right" aria-pressed="false">
-              <span class="door-toggle-name">Dianteira direita (passageiro)</span>
-              <span class="door-toggle-state">Fechada</span>
+              <span class="door-toggle-name" data-i18n="frontRight">Dianteira direita (passageiro)</span>
+              <span class="door-toggle-state" data-i18n="closed">Fechada</span>
             </button>
             <button type="button" class="door-toggle" data-door="rear-left" aria-pressed="false">
-              <span class="door-toggle-name">Traseira esquerda</span>
-              <span class="door-toggle-state">Fechada</span>
+              <span class="door-toggle-name" data-i18n="rearLeft">Traseira esquerda</span>
+              <span class="door-toggle-state" data-i18n="closed">Fechada</span>
             </button>
             <button type="button" class="door-toggle" data-door="rear-right" aria-pressed="false">
-              <span class="door-toggle-name">Traseira direita</span>
-              <span class="door-toggle-state">Fechada</span>
+              <span class="door-toggle-name" data-i18n="rearRight">Traseira direita</span>
+              <span class="door-toggle-state" data-i18n="closed">Fechada</span>
             </button>
           </div>
-          <p id="alert-status" class="alert-status" role="status" aria-live="polite">
+          <p id="alert-status" class="alert-status" role="status" aria-live="polite" data-i18n="alertsCaveat">
             Inclui mensagens e estados de vários modelos/equipamentos; nem todos
             se aplicam a um Peugeot 206 2004.
           </p>
-          <p class="door-note">
+          <p class="door-note" data-i18n="doorCaveat">
             A mensagem VAN documentada só indica “porta aberta”; os estados
             selecionados são demonstrativos e não representam o estado real do veículo.
           </p>
@@ -501,50 +548,50 @@
           data-movable-card="controls"
           data-default-column="left"
         >
-          <h2 id="controls-title">Dados de demonstração</h2>
-          <p>
+          <h2 id="controls-title" data-i18n="demoData">Dados de demonstração</h2>
+          <p data-i18n="demoDescription">
             Valores fictícios para testar a interface. Ainda não há ligação ao
             Arduino nem leitura do veículo.
           </p>
 
           <label class="control">
-            <span>Consumo instantâneo <output id="instant-output"></output></span>
+            <span><span data-i18n="instantConsumption">Consumo instantâneo</span> <output id="instant-output"></output></span>
             <input id="instant" type="range" min="0" max="30" step="0.1" value="7.8">
           </label>
 
           <label class="control">
-            <span>Consumo médio <output id="average-output"></output></span>
+            <span><span data-i18n="averageConsumption">Consumo médio</span> <output id="average-output"></output></span>
             <input id="average" type="range" min="0" max="30" step="0.1" value="9.1">
           </label>
 
           <label class="control">
-            <span>Autonomia <output id="range-output"></output></span>
+            <span><span data-i18n="range">Autonomia</span> <output id="range-output"></output></span>
             <input id="range" type="range" min="0" max="800" step="1" value="149">
           </label>
 
           <label class="control">
-            <span>Odômetro de demonstração <output id="odometer-output"></output></span>
+            <span><span data-i18n="odometer">Odômetro de demonstração</span> <output id="odometer-output"></output></span>
             <input id="odometer" type="range" min="0" max="999999" step="1" value="973">
           </label>
 
           <label class="control">
-            <span>Velocidade média <output id="average-speed-output"></output></span>
+            <span><span data-i18n="averageSpeed">Velocidade média</span> <output id="average-speed-output"></output></span>
             <input id="average-speed" type="range" min="0" max="200" step="1" value="21">
           </label>
 
           <label class="control">
-            <span>Velocidade atual <output id="current-speed-output"></output></span>
+            <span><span data-i18n="currentSpeed">Velocidade atual</span> <output id="current-speed-output"></output></span>
             <input id="current-speed" type="range" min="0" max="200" step="1" value="0">
           </label>
 
           <label class="control">
-            <span>Temperatura externa <output id="temperature-output"></output></span>
+            <span><span data-i18n="temperature">Temperatura externa</span> <output id="temperature-output"></output></span>
             <input id="temperature" type="range" min="-20" max="50" step="1" value="30">
           </label>
 
           <div class="notice">
-            <strong>Nota de projeto</strong>
-            <p>
+            <strong data-i18n="projectNote">Nota de projeto</strong>
+            <p data-i18n="projectNoteBody">
               As funções e a disponibilidade do computador original variam
               conforme versão, mercado, motorização e equipamento. A tela real
               ainda precisa ser especificada por resolução, controlador e
@@ -561,10 +608,10 @@
           class="comments"
           aria-labelledby="comments-title"
         >
-          <h2 id="comments-title">Comentários</h2>
+          <h2 id="comments-title" data-i18n="comments">Comentários</h2>
           <form id="comment-form" class="comment-form">
             <label>
-              Nome
+              <span data-i18n="name">Nome</span>
               <input
                 id="comment-name"
                 name="name"
@@ -575,7 +622,7 @@
               >
             </label>
             <label>
-              Mensagem
+              <span data-i18n="message">Mensagem</span>
               <textarea
                 id="comment-message"
                 name="message"
@@ -585,7 +632,7 @@
               ></textarea>
             </label>
             <label>
-              Foto de perfil (opcional)
+              <span data-i18n="avatar">Foto de perfil (opcional)</span>
               <input
                 id="comment-avatar"
                 name="avatar"
@@ -599,7 +646,7 @@
                 PNG, JPG ou WebP; até 2 MB.
               </span>
             </div>
-            <button type="submit" id="comment-submit">Enviar comentário</button>
+            <button type="submit" id="comment-submit" data-i18n="sendComment">Enviar comentário</button>
           </form>
           <p id="comments-status" class="comments-status" role="status" aria-live="polite">
             Carregando comentários...
@@ -609,11 +656,12 @@
             id="comments-pagination"
             class="comments-pagination"
             aria-label="Paginação dos comentários"
+            data-i18n-aria="comments"
             hidden
           >
-            <button type="button" id="comments-previous">Anterior</button>
+            <button type="button" id="comments-previous" data-i18n="previous">Anterior</button>
             <span id="comments-page-status"></span>
-            <button type="button" id="comments-next">Próxima</button>
+            <button type="button" id="comments-next" data-i18n="next">Próxima</button>
           </nav>
         </section>
       </div>
@@ -630,10 +678,11 @@
           class="support-banner-close"
           id="close-support-banner"
           aria-label="Fechar mensagem de apoio"
+          data-i18n-aria="closeSupport"
         >×</button>
-        <p class="eyebrow">APOIE O DESENVOLVIMENTO</p>
-        <h2 id="support-title">Ajude o projeto</h2>
-        <p>
+        <p class="eyebrow" data-i18n="supportEyebrow">APOIE O DESENVOLVIMENTO</p>
+        <h2 id="support-title" data-i18n="supportTitle">Ajude o projeto</h2>
+        <p data-i18n="supportBody">
           Este projeto independente busca desenvolver um computador de bordo
           para os Peugeot 206 e 207, mapear comandos e mensagens da PSA e criar
           o hardware necessário. Sua contribuição ajuda a viabilizar protótipos,
@@ -644,23 +693,24 @@
             <img
               src="./assets/pix-support.svg"
               alt="QR Code Pix para ajudar o projeto"
+              data-i18n-alt="supportQr"
               width="220"
               height="220"
               loading="lazy"
             >
           </figure>
           <div class="pix-details">
-            <h3>Pix copia e cola</h3>
+            <h3 data-i18n="pixTitle">Pix copia e cola</h3>
             <code id="pix-code">Carregando código Pix...</code>
             <div class="pix-copy-controls">
-              <button type="button" id="copy-pix-code">Copiar código Pix</button>
+              <button type="button" id="copy-pix-code" data-i18n="copyPix">Copiar código Pix</button>
               <span id="pix-copy-status" role="status" aria-live="polite"></span>
             </div>
           </div>
         </div>
       </aside>
 
-      <div class="floating-actions" aria-label="Ações rápidas">
+      <div class="floating-actions" aria-label="Ações rápidas" data-i18n-aria="quickActions">
         <button
           type="button"
           class="floating-action support-action"
@@ -669,7 +719,7 @@
           aria-expanded="true"
         >
           <span aria-hidden="true">♥</span>
-          <span>Ajude o projeto</span>
+          <span data-i18n="helpProject">Ajude o projeto</span>
         </button>
         <a
           class="floating-action whatsapp-action"
@@ -677,7 +727,9 @@
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Abrir conversa no WhatsApp em uma nova guia"
+          data-i18n-aria="whatsapp"
           title="Fale conosco pelo WhatsApp"
+          data-i18n-title="whatsappTitle"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.1 1.6 5.9L.2 24l6.5-1.7a11.8 11.8 0 0 0 5.4 1.3h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6-3.5-8.3ZM12.2 21.6a9.8 9.8 0 0 1-5-1.4l-.4-.2-3.9 1 1-3.8-.3-.4a9.7 9.7 0 0 1-1.5-5.1c0-5.4 4.4-9.8 9.8-9.8 2.6 0 5.1 1 6.9 2.9a9.7 9.7 0 0 1 2.9 6.9c0 5.5-4.4 9.9-9.8 9.9Zm5.4-7.4c-.3-.1-1.6-.8-1.9-.9-.2-.1-.4-.1-.6.1-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6.1-.1.3-.3.4-.5l.3-.4c.1-.2 0-.4 0-.5-.1-.1-.6-1.4-.8-1.9-.2-.5-.4-.4-.6-.4H8.1c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.3 3.9.6.3 1.1.4 1.5.6.6.2 1.2.2 1.7.1.5-.1 1.6-.7 1.8-1.3.2-.7.2-1.2.1-1.3-.1-.1-.3-.2-.6-.3Z"/>
@@ -687,7 +739,7 @@
 
       <p id="card-move-status" class="card-move-status" role="status" aria-live="polite"></p>
       <footer>
-        Protótipo de interface — não é um instrumento automotivo homologado.
+        <span data-i18n="footer">Protótipo de interface — não é um instrumento automotivo homologado.</span>
       </footer>
     </main>
   </body>

@@ -46,7 +46,7 @@ frequências da banda ativa; a memória selecionada fica destacada. O menu fecha
 três segundos após o último comando MEMO. O card RD4 usa a imagem frontal
 `RD4.png`, com volume, liga/desliga, SOURCE, BAND/AST, MAN, RDS, busca, memórias
 M1–M6 e seleção de estação mapeados nos botões físicos. SOURCE alterna entre
-rádio e CD. RDS e TA são
+rádio e CD quando o disco está inserido. RDS e TA são
 ativados nos respectivos botões físicos; TA aparece à direita do indicador
 RDS no LCD. O botão de energia restaura a última fonte: o rádio retorna à
 última estação sintonizada, e o CD inicia automaticamente pela faixa 1. Os
@@ -68,15 +68,22 @@ e volume mantêm a altura da primeira linha para não deslocar os indicadores da
 segunda. Os ajustes são
 demonstrativos e não produzem áudio.
 O botão RDS percorre os estados desativado, `RDS` e `(RDS)`; TA continua
-independente.
+independente. O controle de ejeção alterna entre o CD inserido e ejetado,
+usando `cd.png` transparente como imagem do rádio durante a ejeção. Ejetar
+enquanto o CD está selecionado muda para o rádio; enquanto estiver ejetado,
+SOURCE não seleciona o CD. Inserir novamente inicia a reprodução do CD.
 O cartão LCD monocromático fica fixo no topo, centralizado, e usa `fundo.png`
 como moldura, preservando a proporção do arquivo e a cor do display. Os cards
 Chave de seta, Chave multimídia, RD4, Mensagens de alerta e Dados de demonstração
-podem ser arrastados entre as duas colunas pela alça `::`; cada coluna tem fluxo
-vertical independente. Ao arrastar, uma cópia elevada do card acompanha o
-ponteiro; com a alça focada, ↑/↓ reorganizam os cards na coluna e ←/→ transferem
-o card para a outra coluna. A posição é salva em cookie por um ano. Comentários
-ocupa a largura das duas colunas e não pode ser movido.
+Na disposição inicial, Chave de seta, RD4 e Dados de demonstração ficam na
+coluna esquerda; Chave multimídia e Mensagens de alerta ficam na direita. Os
+cards podem ser arrastados entre as duas colunas pela alça `::`; cada coluna tem
+fluxo vertical independente. Ao arrastar, uma cópia elevada do card acompanha
+o ponteiro; com a alça focada, ↑/↓ reorganizam os cards na coluna e ←/→
+transferem o card para a outra coluna. As posições e configurações do simulador
+(telas, unidades, data/hora, rádio, áudio, volume, CD, portas e valores de
+demonstração) são salvas em cookies por um ano. Comentários ocupa a largura das
+duas colunas e não pode ser movido.
 Os controles de volume `+`/`−` ficam ao lado da imagem, ligados por linhas à
 parte traseira das pás. Com o CD selecionado, a reprodução simulada começa
 automaticamente na faixa 1; `<<`/`>>` avançam ou retrocedem as faixas. Durante a
@@ -99,6 +106,29 @@ Depois acesse `http://localhost:8000`. A dimensão é uma referência visual em
 CSS; o tamanho físico e a resolução dependem do painel LCD escolhido. Em telas
 largas, o painel de dados tem rolagem própria; em telas menores, a página rola
 normalmente para manter os controles acessíveis.
+
+### Idioma do site
+
+O seletor de bandeira altera a interface do site sem mudar a preferência de
+idioma configurada separadamente no LCD. A escolha explícita fica em um cookie
+de um ano; na primeira visita, o simulador usa o primeiro idioma compatível das
+preferências do navegador e recorre ao inglês quando não há correspondência.
+As traduções estão nos arquivos locais do projeto: nenhum serviço de tradução
+externo é chamado e o conteúdo da página não é enviado para tradução.
+
+As opções iniciais usam os países documentados como locais de produção do
+Peugeot 206, não uma lista completa de mercados oficiais de venda: inglês
+(Reino Unido), galês, gaélico escocês, irlandês, francês, chinês, indonésio,
+espanhol (Chile, Argentina e Uruguai), guarani regional da Argentina,
+português brasileiro, persa e malaio. O persa define a direção RTL da página.
+Os catálogos de galês, gaélico escocês, irlandês e guarani ainda são parciais:
+textos sem tradução usam inglês, e o catálogo de guarani também reutiliza
+alguns rótulos em espanhol. Os demais catálogos cobrem os principais textos
+estáticos e estados do simulador; algumas descrições acessíveis e instruções
+menos comuns ainda usam inglês. As mensagens do LCD seguem a preferência
+separada do computador de bordo, atualmente português ou inglês. Estados
+dinâmicos de comentários e anúncios de movimentação dos cards ainda podem
+aparecer em português.
 
 ### Publicar o simulador no GitHub Pages
 

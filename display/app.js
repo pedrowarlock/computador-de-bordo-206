@@ -1,5 +1,6 @@
 import { alerts } from "./alerts.js";
 import { alertTranslations } from "./alert-translations.js";
+import { translate as t } from "./site-language.js";
 import "./comments.js?v=4";
 import "./card-movement.js?v=8";
 
@@ -50,6 +51,8 @@ const readingElements = {
   fuelIcon: document.querySelector("#reading-fuel-icon"),
 };
 const radioElements = {
+  image: document.querySelector("#radio-image"),
+  ejectButton: document.querySelector("#radio-eject"),
   line: document.querySelector("#radio-line"),
   band: document.querySelector("#radio-band-display"),
   memory: document.querySelector("#radio-memory-display"),
@@ -298,6 +301,7 @@ const audioValues = {
 };
 let lastMediaSource = "radio";
 let cdActive = false;
+let cdEjected = false;
 let cdPlaying = false;
 let cdSpriteFrame = false;
 let cdSpriteTimer;
@@ -344,6 +348,263 @@ const manualRadioTuning = {
 };
 let radioFrequency = radioPresetFrequencies.fm[0];
 
+const simulatorSettingsCookieName = "psa206-simulator-settings";
+const simulatorSettingsCookieMaxAge = 60 * 60 * 24 * 365;
+let settingsCookieWarningShown = false;
+
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function readSimulatorSettings() {
+  const prefix = `${simulatorSettingsCookieName}=`;
+  const cookie = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  if (!cookie) {
+    return null;
+  }
+
+  try {
+    const savedSettings = JSON.parse(
+      decodeURIComponent(cookie.slice(prefix.length)),
+    );
+    if (!isRecord(savedSettings) || savedSettings.version !== 1) {
+      throw new TypeError("Formato ou versão incompatível.");
+    }
+    return savedSettings;
+  } catch (error) {
+    console.warn("Não foi possível ler as configurações salvas do simulador.", error);
+    return null;
+  }
+}
+
+function isNumberInRange(value, min, max, integer = false) {
+  return typeof value === "number"
+    && Number.isFinite(value)
+    && value >= min
+    && value <= max
+    && (!integer || Number.isInteger(value));
+}
+
+function restoreSimulatorSettings() {
+  const saved = readSimulatorSettings();
+  if (!saved) {
+    return;
+  }
+
+  if (Number.isInteger(saved.page) && saved.page >= 0 && saved.page < pages.length) {
+    page = saved.page;
+  }
+
+  if (isRecord(saved.lcd)) {
+    if (["pt", "en"].includes(saved.lcd.language)) {
+      lcdLanguage = saved.lcd.language;
+    }
+    if (["km/h", "mph"].includes(saved.lcd.speedUnit)) {
+      speedUnit = saved.lcd.speedUnit;
+    }
+    if (["°C", "°F"].includes(saved.lcd.temperatureUnit)) {
+      temperatureUnit = saved.lcd.temperatureUnit;
+    }
+    if (["24h", "12h"].includes(saved.lcd.timeFormat)) {
+      timeFormat = saved.lcd.timeFormat;
+    }
+    if (["kmL", "l100"].includes(saved.lcd.consumptionUnit)) {
+      consumptionUnit = saved.lcd.consumptionUnit;
+    }
+    if (isNumberInRange(saved.lcd.contrastLevel, 1, 5, true)) {
+      contrastLevel = saved.lcd.contrastLevel;
+      lcd.style.setProperty(
+        "--lcd-contrast",
+        String(0.8 + (contrastLevel - 1) * 0.1),
+      );
+    }
+    [
+      ["timeOffsetMinutes", "timeOffsetMinutes"],
+      ["dateOffsetDays", "dateOffsetDays"],
+      ["dateOffsetMonths", "dateOffsetMonths"],
+      ["dateOffsetYears", "dateOffsetYears"],
+    ].forEach(([key, variable]) => {
+      const value = saved.lcd[key];
+      if (isNumberInRange(value, -100000, 100000, true)) {
+        if (variable === "timeOffsetMinutes") {
+          timeOffsetMinutes = value;
+        } else if (variable === "dateOffsetDays") {
+          dateOffsetDays = value;
+        } else if (variable === "dateOffsetMonths") {
+          dateOffsetMonths = value;
+        } else {
+          dateOffsetYears = value;
+        }
+      }
+    });
+  }
+
+  if (isRecord(saved.demoValues)) {
+    Object.entries(fields).forEach(([name, input]) => {
+      const value = saved.demoValues[name];
+      if (isNumberInRange(value, Number(input.min), Number(input.max))) {
+        input.value = String(value);
+      }
+    });
+  }
+  if (Array.isArray(saved.uncalibratedFields)) {
+    uncalibratedFields = new Set(
+      saved.uncalibratedFields.filter((name) => calibrationFields.has(name)),
+    );
+  }
+
+  if (isRecord(saved.radio)) {
+    const radio = saved.radio;
+    if (radio.band === "fm" || radio.band === "am") {
+      radioBand = radio.band;
+    }
+    if (
+      Number.isInteger(radio.bank)
+      && radio.bank >= 1
+      && radio.bank <= (radioBand === "fm" ? 2 : 1)
+    ) {
+      radioBank = radio.bank;
+    }
+    if (
+      radio.memory === ""
+      || (typeof radio.memory === "string" && /^[1-6]$/.test(radio.memory))
+    ) {
+      radioMemory = radio.memory;
+    }
+    const tuning = manualRadioTuning[radioBand];
+    const defaultFrequency = radioPresetFrequencies[radioBand][
+      radioMemory ? Number(radioMemory) - 1 : 0
+    ];
+    radioFrequency = isNumberInRange(
+      radio.frequency,
+      tuning.min,
+      tuning.max,
+    )
+      ? radio.frequency
+      : defaultFrequency;
+    if (["off", "rds", "parenthesized"].includes(radio.rdsMode)) {
+      radioRdsMode = radio.rdsMode;
+    }
+    if (typeof radio.taActive === "boolean") {
+      radioTaActive = radio.taActive;
+    }
+    if (typeof radio.manualTuneActive === "boolean") {
+      radioManualTuneActive = radio.manualTuneActive;
+    }
+    if (isRecord(radio.audioValues)) {
+      audioSettings.forEach(({ key, min, max, type }) => {
+        const value = radio.audioValues[key];
+        if (type === "toggle") {
+          if (typeof value === "boolean") {
+            audioValues[key] = value;
+          }
+        } else if (isNumberInRange(value, min, max, true)) {
+          audioValues[key] = value;
+        }
+      });
+    }
+    if (isNumberInRange(radio.volumeLevel, 0, maxVolumeLevel, true)) {
+      volumeLevel = radio.volumeLevel;
+    }
+    if (typeof radio.cdEjected === "boolean") {
+      cdEjected = radio.cdEjected;
+    }
+    if (isNumberInRange(radio.cdTrackNumber, 1, 99, true)) {
+      cdTrackNumber = radio.cdTrackNumber;
+    }
+    if (isNumberInRange(radio.cdElapsedSeconds, 0, Number.MAX_SAFE_INTEGER)) {
+      cdElapsedSeconds = radio.cdElapsedSeconds;
+    }
+    if (typeof radio.mediaSource === "string"
+      && ["", "radio", "cd"].includes(radio.mediaSource)) {
+      mediaSource = radio.mediaSource;
+    }
+    if (radio.mediaSource === "cd" && cdEjected) {
+      mediaSource = "radio";
+    }
+    if (radio.lastMediaSource === "radio" || radio.lastMediaSource === "cd") {
+      lastMediaSource = cdEjected && radio.lastMediaSource === "cd"
+        ? "radio"
+        : radio.lastMediaSource;
+    }
+    radioActive = mediaSource === "radio";
+    cdActive = mediaSource === "cd" && !cdEjected;
+    cdPlaying = cdActive && radio.cdPlaying === true;
+    cdPlaybackStartedAt = cdPlaying ? Date.now() : 0;
+  }
+
+  if (Array.isArray(saved.openDoors)) {
+    const openDoors = new Set(
+      saved.openDoors.filter((position) => doorPositions.includes(position)),
+    );
+    doorControls.forEach((control) => {
+      const isOpen = openDoors.has(control.dataset.door);
+      control.setAttribute("aria-pressed", String(isOpen));
+      control.querySelector(".door-toggle-state").textContent =
+        t(isOpen ? "doorOpen" : "doorClosed");
+    });
+  }
+}
+
+function saveSimulatorSettings() {
+  const settings = {
+    version: 1,
+    page,
+    lcd: {
+      language: lcdLanguage,
+      speedUnit,
+      temperatureUnit,
+      timeFormat,
+      consumptionUnit,
+      contrastLevel,
+      timeOffsetMinutes,
+      dateOffsetDays,
+      dateOffsetMonths,
+      dateOffsetYears,
+    },
+    demoValues: Object.fromEntries(
+      Object.entries(fields).map(([name, input]) => [name, Number(input.value)]),
+    ),
+    uncalibratedFields: [...uncalibratedFields],
+    radio: {
+      mediaSource,
+      lastMediaSource,
+      band: radioBand,
+      bank: radioBank,
+      memory: radioMemory,
+      frequency: radioFrequency,
+      rdsMode: radioRdsMode,
+      taActive: radioTaActive,
+      manualTuneActive: radioManualTuneActive,
+      audioValues: { ...audioValues },
+      volumeLevel,
+      cdEjected,
+      cdTrackNumber,
+      cdElapsedSeconds: currentCdElapsedSeconds(),
+      cdPlaying,
+    },
+    openDoors: doorControls
+      .filter((control) => control.getAttribute("aria-pressed") === "true")
+      .map((control) => control.dataset.door),
+  };
+  const cookieValue =
+    `${simulatorSettingsCookieName}=${encodeURIComponent(JSON.stringify(settings))}`;
+  const secure = location.protocol === "https:" ? "; Secure" : "";
+  document.cookie =
+    `${cookieValue}; Max-Age=${simulatorSettingsCookieMaxAge}; Path=/; SameSite=Lax${secure}`;
+  const saved = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .includes(cookieValue);
+  if (!saved && !settingsCookieWarningShown) {
+    console.error("Não foi possível salvar as configurações do simulador nos cookies.");
+    settingsCookieWarningShown = true;
+  }
+}
+
 function currentRadioFrequency() {
   const formattedFrequency = radioBand === "fm"
     ? radioFrequency.toFixed(2)
@@ -384,14 +645,26 @@ function formatCdElapsedTime() {
 
 function syncRadioControls() {
   const isMultimediaPoweredOn = mediaSource !== "";
+  const radioImageSource = cdEjected ? "../cd.png?v=1" : "../RD4.png?v=1";
+  if (radioElements.image.getAttribute("src") !== radioImageSource) {
+    radioElements.image.setAttribute("src", radioImageSource);
+  }
+  radioElements.image.alt = cdEjected
+    ? `${t("radioName")} · ${t("ejectCd")}`
+    : `${t("radioName")} RD4`;
+  radioElements.ejectButton.setAttribute("aria-pressed", String(cdEjected));
+  radioElements.ejectButton.setAttribute(
+    "aria-label",
+    t(cdEjected ? "insertCd" : "ejectCd"),
+  );
   radioElements.toggle.setAttribute("aria-pressed", String(isMultimediaPoweredOn));
   radioElements.toggle.setAttribute(
     "aria-label",
-    isMultimediaPoweredOn ? "Desligar RD4" : "Ligar RD4",
+    t(isMultimediaPoweredOn ? "powerOff" : "powerOn"),
   );
   radioElements.toggle.textContent = isMultimediaPoweredOn
-    ? "Desligar RD4"
-    : "Ligar RD4";
+    ? t("powerOff")
+    : t("powerOn");
   radioElements.audioMenuButton.disabled = !isMultimediaPoweredOn;
   radioElements.audioMenuButton.setAttribute(
     "aria-pressed",
@@ -399,13 +672,13 @@ function syncRadioControls() {
   );
   radioElements.audioMenuButton.setAttribute(
     "aria-label",
-    audioMenuActive ? "Avançar no menu de áudio" : "Abrir menu de áudio",
+    t(audioMenuActive ? "advanceAudioMenu" : "openAudioMenu"),
   );
   radioElements.bankNext.disabled = !radioActive;
   radioElements.bankNext.textContent = `${currentRadioBandLabel()} ›`;
   radioElements.bankNext.setAttribute(
     "aria-label",
-    `Alternar banda entre FM1, FM2 e AM. Atual: ${currentRadioBandLabel()}.`,
+    t("switchBand", { band: currentRadioBandLabel() }),
   );
   radioElements.manualTuneToggle.disabled = !radioActive;
   radioElements.manualTuneToggle.setAttribute(
@@ -415,8 +688,8 @@ function syncRadioControls() {
   radioElements.manualTuneToggle.setAttribute(
     "aria-label",
     radioManualTuneActive
-      ? "Desativar sintonia manual (MAN)"
-      : "Ativar sintonia manual (MAN)",
+      ? t("manualDisable")
+      : t("manualEnable"),
   );
   radioElements.memoryPresets.forEach((button) => {
     const memory = button.dataset.radioMemory;
@@ -424,7 +697,7 @@ function syncRadioControls() {
     button.setAttribute("aria-pressed", String(radioActive && radioMemory === memory));
     button.setAttribute(
       "aria-label",
-      `Memória M${memory} ${currentRadioBandLabel()}`,
+      t("memoryLabel", { memory, band: currentRadioBandLabel() }),
     );
   });
   const canAdjustAudio = audioMenuActive && isMultimediaPoweredOn;
@@ -433,14 +706,14 @@ function syncRadioControls() {
   radioElements.tuneUp.setAttribute(
     "aria-label",
     canAdjustAudio
-      ? `Aumentar ${audioSettings[audioMenuIndex].label}`
-      : "Frequência seguinte",
+      ? `${t("volumeUp")} ${audioSettings[audioMenuIndex].label}`
+      : t("nextFrequency"),
   );
   radioElements.tuneDown.setAttribute(
     "aria-label",
     canAdjustAudio
-      ? `Diminuir ${audioSettings[audioMenuIndex].label}`
-      : "Frequência anterior",
+      ? `${t("volumeDown")} ${audioSettings[audioMenuIndex].label}`
+      : t("previousFrequency"),
   );
   radioElements.volumeUp.disabled = !isMultimediaPoweredOn;
   radioElements.volumeDown.disabled = !isMultimediaPoweredOn;
@@ -453,38 +726,43 @@ function syncRadioControls() {
   radioElements.rdsToggle.setAttribute(
     "aria-label",
     rdsText === ""
-      ? "Ativar RDS"
+      ? t("rdsEnable")
       : rdsText === "RDS"
-        ? "Alternar RDS para (RDS)"
-        : "Desativar RDS",
+        ? t("rdsCycle")
+        : t("rdsDisable"),
   );
   radioElements.taToggle.disabled = !radioActive;
   radioElements.taToggle.setAttribute("aria-pressed", String(radioTaActive));
   radioElements.taToggle.setAttribute(
     "aria-label",
-    radioTaActive ? "Desativar TA" : "Ativar TA",
+    t(radioTaActive ? "taDisable" : "taEnable"),
   );
   radioElements.status.textContent = radioActive
-    ? `Rádio ${currentRadioBandLabel()} ativo`
-      + `${radioMemory ? `, memória M${radioMemory}` : ""}`
-      + `${rdsText === "RDS" ? ", RDS ativado" : ""}`
-      + `${rdsText === "(RDS)" ? ", RDS entre parênteses" : ""}`
-      + `${radioTaActive ? ", TA ativado" : ""}: ${currentRadioFrequency()}.`
+    ? `${t("radioActive", { band: currentRadioBandLabel() })}`
+      + `${radioMemory ? `, ${t("memory", { memory: radioMemory })}` : ""}`
+      + `${rdsText === "RDS" ? `, ${t("rdsOn")}` : ""}`
+      + `${rdsText === "(RDS)" ? `, ${t("rdsParenthesized")}` : ""}`
+      + `${radioTaActive ? `, ${t("taOn")}` : ""}: ${currentRadioFrequency()}.`
     : cdActive
-      ? `${cdPlaying ? "CD reproduzindo" : "CD pausado"}: faixa T.${String(cdTrackNumber).padStart(2, "0")}.`
-      : "Sistema multimídia desligado.";
+      ? `${t(cdPlaying ? "cdPlaying" : "cdPaused")}: ${t("track", { track: String(cdTrackNumber).padStart(2, "0") })}.`
+      : t("radioOff");
 }
 
 function syncMultimediaControls() {
   const isMultimediaPoweredOn = mediaSource !== "";
+  const sourceIsUnavailable = cdEjected && mediaSource === "radio";
   const sourceName = mediaSource === "radio"
-    ? "rádio"
+    ? t("radioSource")
     : mediaSource === "cd"
-      ? "CD player"
-      : "nenhuma";
+      ? t("cdSource")
+      : t("noSource");
   multimediaElements.source.setAttribute(
     "aria-label",
-    `Selecionar fonte multimídia. Atual: ${sourceName}.`,
+    t("selectSource", { source: sourceName }),
+  );
+  multimediaElements.source.setAttribute(
+    "aria-disabled",
+    String(sourceIsUnavailable),
   );
   multimediaElements.memoryUp.setAttribute("aria-disabled", String(!radioActive));
   multimediaElements.memoryDown.setAttribute("aria-disabled", String(!radioActive));
@@ -499,13 +777,20 @@ function syncMultimediaControls() {
     "aria-disabled",
     String(!isMultimediaPoweredOn),
   );
-  radioElements.sourceButton.disabled = !isMultimediaPoweredOn;
+  multimediaElements.memoryUp.setAttribute("aria-label", t("nextMemory"));
+  multimediaElements.memoryDown.setAttribute("aria-label", t("previousMemory"));
+  multimediaElements.seekUp.setAttribute("aria-label", t("nextTrack"));
+  multimediaElements.seekDown.setAttribute("aria-label", t("previousTrack"));
+  multimediaElements.volumeUp.setAttribute("aria-label", t("volumeUp"));
+  multimediaElements.volumeDown.setAttribute("aria-label", t("volumeDown"));
+  radioElements.sourceButton.disabled =
+    !isMultimediaPoweredOn || sourceIsUnavailable;
   radioElements.sourceButton.setAttribute(
     "aria-label",
-    `Selecionar fonte multimídia. Atual: ${sourceName}.`,
+    t("selectSource", { source: sourceName }),
   );
   multimediaElements.status.textContent =
-    `Fonte: ${sourceName}; volume ${volumeLevel}.`;
+    t("volumeStatus", { source: sourceName, volume: volumeLevel });
 }
 
 function closeRadioMemoryMenu() {
@@ -568,6 +853,9 @@ function syncCdDiscAnimation() {
 }
 
 function selectMediaSource(source) {
+  if (source === "cd" && cdEjected) {
+    return;
+  }
   cancelRadioSeek();
   closeRadioMemoryMenu();
   closeAudioMenu();
@@ -609,6 +897,24 @@ function turnOffMultimedia() {
   syncRadioControls();
   syncMultimediaControls();
   render();
+}
+
+function toggleCdEject() {
+  cdEjected = !cdEjected;
+  if (cdEjected) {
+    if (lastMediaSource === "cd") {
+      lastMediaSource = "radio";
+    }
+    if (mediaSource === "cd") {
+      selectMediaSource("radio");
+      return;
+    }
+    syncRadioControls();
+    syncMultimediaControls();
+    render();
+    return;
+  }
+  selectMediaSource("cd");
 }
 
 function adjustVolume(amount) {
@@ -838,9 +1144,20 @@ function currentValues() {
 async function loadSpriteFont(display) {
   const image = new Image();
   image.src = new URL("../sprite-textos.png", import.meta.url);
-  try {
-    await image.decode();
-  } catch (error) {
+  if (!image.complete) {
+    try {
+      await new Promise((resolve, reject) => {
+        image.addEventListener("load", resolve, { once: true });
+        image.addEventListener("error", reject, { once: true });
+      });
+    } catch (error) {
+      throw new Error("Não foi possível carregar sprite-textos.png para o LCD.", {
+        cause: error,
+      });
+    }
+  }
+  if (image.naturalWidth === 0) {
+    const error = new Error("Imagem do atlas de glifos vazia.");
     throw new Error("Não foi possível carregar sprite-textos.png para o LCD.", {
       cause: error,
     });
@@ -1164,7 +1481,7 @@ function renderRadioMemoryMenu(isVisible) {
 
   radioElements.memoryMenu.setAttribute(
     "aria-label",
-    `Estações memorizadas em ${currentRadioBandLabel()}`,
+    `${t("memoriesPage")} ${currentRadioBandLabel()}`,
   );
   const selectedIndex = radioMemory ? Number(radioMemory) - 1 : -1;
   const options = [];
@@ -1179,7 +1496,11 @@ function renderRadioMemoryMenu(isVisible) {
     const option = document.createElement("div");
     option.className = "radio-memory-option";
     option.setAttribute("role", "listitem");
-    option.setAttribute("aria-label", `Memória M${index + 1}, ${value} ${unit}`);
+    option.setAttribute("aria-label", t("stationMemoryLabel", {
+      memory: index + 1,
+      frequency: value,
+      unit,
+    }));
     option.style.gridColumn = String(index < 3 ? 1 : 2);
     option.style.gridRow = String((index % 3) + 1);
     if (index === selectedIndex) {
@@ -1353,12 +1674,16 @@ function render() {
   cdElements.display.hidden = !isCdDisplayed || isVolumeDisplayed || isAudioMenuDisplayed;
   cdElements.display.setAttribute(
     "aria-label",
-    `CD ${cdPlaying ? "em reprodução" : "pausado"}, ${formatCdElapsedTime()}, faixa T.${String(cdTrackNumber).padStart(2, "0")}`,
+    t("cdAria", {
+      state: t(cdPlaying ? "cdPlaying" : "cdPaused"),
+      time: formatCdElapsedTime(),
+      track: String(cdTrackNumber).padStart(2, "0"),
+    }),
   );
   syncCdDiscAnimation();
   cdElements.trackDisplay.setAttribute(
     "aria-label",
-    `Faixa T.${String(cdTrackNumber).padStart(2, "0")}`,
+    t("trackAria", { track: String(cdTrackNumber).padStart(2, "0") }),
   );
   renderSpriteText(cdElements.trackDisplay, `T.${String(cdTrackNumber).padStart(2, "0")}`);
   multimediaElements.volumeDisplay.hidden = !isVolumeDisplayed;
@@ -1410,45 +1735,49 @@ function render() {
   renderSpriteText(temperatureDisplay, formattedTemperature);
   temperatureDisplay.setAttribute(
     "aria-label",
-    `Temperatura externa: ${formattedTemperature}`,
+    `${t("temperature")}: ${formattedTemperature}`,
   );
   document.querySelectorAll(".page-tab").forEach((tab, index) => {
     tab.setAttribute("aria-pressed", String(index === page));
   });
 
   document.querySelector("#page-indicator").textContent = clockEditingMode
-    ? `AJUSTE ${clockFieldIndex + 1}/${clockEditingFields.length}`
+        ? t("editingClock", { current: clockFieldIndex + 1, total: clockEditingFields.length })
     : settingsMode
-      ? `CONFIG. ${selectedSettingIndex + 1}/${settings.length}`
+          ? t("editingPage", { current: selectedSettingIndex + 1, total: settings.length })
       : isVolumeDisplayed
-        ? `VOL ${volumeLevel}`
+          ? t("volumePage", { volume: volumeLevel })
       : isAudioMenuDisplayed
-        ? `ÁUDIO · ${audioSettings[audioMenuIndex].label}`
+          ? t("audioPage", { label: audioSettings[audioMenuIndex].label })
       : isRadioMemoryMenuDisplayed
-        ? "MEMÓRIAS"
+          ? t("memoriesPage")
       : isRadioDisplayed
-        ? `RÁDIO · TELA ${page + 1}/${pages.length}`
+          ? t("radioPage", { current: page + 1, total: pages.length })
         : isCdDisplayed
-          ? `${cdPlaying ? "CD PLAY" : "CD PAUSADO"} · TELA ${page + 1}/${pages.length}`
-          : `TELA ${page + 1}/${pages.length}`;
+          ? t("cdPage", {
+            state: cdPlaying ? t("cdPlaying") : t("cdPaused"),
+            current: page + 1,
+            total: pages.length,
+          })
+            : t("screenPage", { current: page + 1, total: pages.length });
   settingsHelp.textContent = settingsMode
     ? clockEditingMode
-      ? "SET avança hora, minutos, ano, mês e dia; ao final retorna à tela da data. ADJ altera o campo."
-      : "SET navega · ADJ altera · após o contraste, SET abre o ajuste de hora e data."
+          ? t("settingsPageHelp")
+          : t("settingsMenuHelp")
     : isVolumeDisplayed
-      ? `Volume ${volumeLevel} de ${maxVolumeLevel}. A barra some após 3 segundos.`
+          ? t("volumeHelp", { volume: volumeLevel, maximum: maxVolumeLevel })
     : isAudioMenuDisplayed
-      ? "Setas ↑/↓ ajustam a opção; o botão de nota avança. Após AVC, o menu fecha."
+          ? t("audioHelp")
     : isRadioMemoryMenuDisplayed
-      ? "Use cima/baixo para navegar pelas estações memorizadas. O menu fecha após 3 segundos."
+          ? t("memoriesHelp")
     : isRadioDisplayed
-      ? "Use cima/baixo para navegar pelas estações memorizadas; BAND/AST alterna FM1, FM2 e AM. << e >> buscam estações."
+          ? t("radioHelp")
       : isCdDisplayed
         ? cdPlaying
-          ? "CD em reprodução; << e >> avançam ou retrocedem as faixas."
-          : "CD pausado; o disco permanece parado."
+          ? t("cdPlayingHelp")
+          : t("cdPausedHelp")
         : uncalibratedFields.size > 0
-          ? "CALIBRANDO: ajuste os controles de viagem. Haste por 4 s reinicia; SET por 3 s abre opções."
+          ? t("noTripData")
           : "";
   settingsHelp.hidden = settingsHelp.textContent === "";
   outputs.instant.textContent = uncalibratedFields.has("instant")
@@ -1467,6 +1796,7 @@ function render() {
   outputs.currentSpeed.textContent = formatSpeed(value.currentSpeed);
   outputs.temperature.textContent = formatTemperature(value.temperature);
   updateClock();
+  saveSimulatorSettings();
 }
 
 function updateClock() {
@@ -1489,7 +1819,7 @@ function updateClock() {
   renderSpriteText(cdElements.time, formatCdElapsedTime());
   cdElements.time.setAttribute(
     "aria-label",
-    `Tempo da faixa: ${formatCdElapsedTime()}`,
+    t("trackTime", { time: formatCdElapsedTime() }),
   );
   clockSeparator.classList.toggle(
     "is-off",
@@ -1680,7 +2010,7 @@ Object.entries(fields).forEach(([name, input]) => {
 
 radioElements.toggle.addEventListener("click", () => {
   if (mediaSource === "") {
-    selectMediaSource(lastMediaSource);
+    selectMediaSource(cdEjected ? "radio" : lastMediaSource);
   } else {
     turnOffMultimedia();
   }
@@ -1947,11 +2277,15 @@ function toggleMediaSource() {
     selectMediaSource("radio");
     return;
   }
+  if (cdEjected && mediaSource === "radio") {
+    return;
+  }
   selectMediaSource(mediaSource === "radio" ? "cd" : "radio");
 }
 
 multimediaElements.source.addEventListener("click", toggleMediaSource);
 radioElements.sourceButton.addEventListener("click", toggleMediaSource);
+radioElements.ejectButton.addEventListener("click", toggleCdEject);
 
 multimediaElements.volumeUp.addEventListener("click", () => {
   adjustVolume(1);
@@ -1995,10 +2329,10 @@ if (!supportBanner || !closeSupportBannerButton || !showSupportBannerButton) {
   throw new Error("Os controles do banner de apoio estão incompletos.");
 }
 const doorLabels = {
-  "front-left": "dianteira esquerda (motorista)",
-  "front-right": "dianteira direita (passageiro)",
-  "rear-left": "traseira esquerda",
-  "rear-right": "traseira direita",
+  "front-left": "frontLeft",
+  "front-right": "frontRight",
+  "rear-left": "rearLeft",
+  "rear-right": "rearRight",
 };
 const doorSpriteByPosition = {
   "front-left": "door-left",
@@ -2047,10 +2381,10 @@ function updateDoorVisual() {
   }
 
   doorOpenVisual.setAttribute("aria-label", openDoors.length === 0
-    ? "Carro visto de cima sem portas abertas."
-    : `Carro visto de cima com ${openDoors.length === 1 ? "a porta" : "as portas"} ${openDoors
-      .map((position) => doorLabels[position])
-      .join(", ")} ${openDoors.length === 1 ? "aberta" : "abertas"}.`);
+    ? t("doorVisualNone")
+    : `${t("doorVisualSome", { doors: openDoors.length })} ${openDoors
+      .map((position) => t(doorLabels[position]))
+      .join(", ")}.`);
 
   if (currentAlertIsDoorOpen) {
     const hasOpenDoors = openDoors.length > 0;
@@ -2063,8 +2397,9 @@ doorControls.forEach((control) => {
   control.addEventListener("click", () => {
     const isOpen = control.getAttribute("aria-pressed") !== "true";
     control.setAttribute("aria-pressed", String(isOpen));
-    control.querySelector(".door-toggle-state").textContent = isOpen ? "Aberta" : "Fechada";
+    control.querySelector(".door-toggle-state").textContent = t(isOpen ? "doorOpen" : "doorClosed");
     updateDoorVisual();
+    saveSimulatorSettings();
   });
 });
 
@@ -2104,7 +2439,7 @@ function showNextAlert() {
   }
 
   if (alertIndex >= alerts.length) {
-    finishAlertSequence("Sequência concluída.");
+    finishAlertSequence(t("sequenceComplete"));
     return;
   }
 
@@ -2112,29 +2447,29 @@ function showNextAlert() {
   alertIndex += 1;
   showAlert(getAlertText(alert.key), alert.key === "0x01");
   alertStatus.textContent =
-    `Exibindo ${alertIndex} de ${alerts.length}; cada mensagem permanece 5 segundos.`;
+    t("alertShownCount", { current: alertIndex, total: alerts.length });
   alertTimer = window.setTimeout(showNextAlert, 5000);
 }
 
 showDoorAlertButton.addEventListener("click", () => {
   if (getOpenDoors().length === 0) {
-    alertStatus.textContent = "Nenhuma porta aberta; alerta não iniciado.";
+    alertStatus.textContent = t("doorOpenNone");
     return;
   }
 
   if (alertSequenceActive) {
-    finishAlertSequence("Sequência interrompida para exibir o alerta de porta aberta.");
+    finishAlertSequence(t("alertSequenceStoppedDoor"));
   }
   window.clearTimeout(doorAlertTimer);
   showAlert(getAlertText("0x01"), true);
-  alertStatus.textContent = "Exibindo o alerta de porta aberta por 5 segundos.";
+  alertStatus.textContent = t("doorAlertShown");
   doorAlertTimer = window.setTimeout(() => {
     doorAlertTimer = undefined;
     currentAlertIsDoorOpen = false;
     alertMessage.hidden = false;
     doorOpenVisual.hidden = true;
     alertToast.hidden = true;
-    alertStatus.textContent = "Alerta de porta aberta encerrado.";
+    alertStatus.textContent = t("doorAlertEnded");
   }, 5000);
 });
 
@@ -2149,18 +2484,18 @@ startAlertsButton.addEventListener("click", () => {
 });
 
 stopAlertsButton.addEventListener("click", () => {
-  finishAlertSequence("Sequência interrompida.");
+  finishAlertSequence(t("sequenceStopped"));
 });
 
 pixCodeElement.textContent = pixPayload;
 copyPixButton.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(pixPayload);
-    pixCopyStatus.textContent = "Código Pix copiado.";
+    pixCopyStatus.textContent = t("pixCopied");
   } catch (error) {
     console.error("Não foi possível copiar o código Pix.", error);
     pixCopyStatus.textContent =
-      "Cópia automática indisponível. Selecione e copie o código acima.";
+      t("pixCopyUnavailable");
   }
 });
 
@@ -2176,6 +2511,25 @@ showSupportBannerButton.addEventListener("click", () => {
   closeSupportBannerButton.focus();
 });
 
+restoreSimulatorSettings();
+document.querySelector("#site-language-picker").addEventListener(
+  "site-language-change",
+  () => {
+    doorControls.forEach((control) => {
+      const isOpen = control.getAttribute("aria-pressed") === "true";
+      control.querySelector(".door-toggle-state").textContent =
+        t(isOpen ? "doorOpen" : "doorClosed");
+    });
+    updateDoorVisual();
+    syncRadioControls();
+    syncMultimediaControls();
+    render();
+    if (!alertSequenceActive && !currentAlertIsDoorOpen) {
+      alertStatus.textContent = t("alertsCaveat");
+    }
+    pixCopyStatus.textContent = "";
+  },
+);
 updateDoorVisual();
 syncRadioControls();
 syncMultimediaControls();
@@ -2184,4 +2538,5 @@ renderSpriteText(readingElements.chevronBefore, "»");
 renderSpriteText(readingElements.chevronAfter, "»");
 updateClock();
 window.setInterval(updateClock, 1_000);
+window.addEventListener("pagehide", saveSimulatorSettings);
 render();

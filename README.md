@@ -209,14 +209,14 @@ opcional com `pip install -e ".[qr-generation]"` e execute
 
 ### Comentários persistentes
 
-O formulário aceita comentários sem login, com nome, mensagem e foto de perfil
-opcional; quando uma foto não é enviada, a interface usa um avatar padrão local.
-Como o GitHub Pages não armazena dados, os comentários e as fotos usam um projeto
-Supabase. Para ativar o serviço:
+Visitantes podem comentar sem login usando nome e mensagem. O formulário não
+aceita imagens: comentários de visitantes usam um avatar genérico, e os de
+usuários conectados exibem a foto pública do perfil GitHub. Como o GitHub Pages
+não armazena comentários, eles usam um projeto Supabase. Para ativar o serviço:
 
 1. Crie um projeto Supabase e execute `supabase/schema.sql` no SQL Editor. Se os
    comentários já estiverem ativos, execute o arquivo novamente para adicionar
-   suporte a avatares, respostas, curtidas e paginação.
+   suporte a respostas, curtidas e paginação.
 2. Preencha a URL do projeto e a chave pública `anon`/`publishable` em
    `display/comments-config.js`.
 3. Publique novamente o site.
@@ -234,9 +234,10 @@ ou para usar os controles administrativos:
    Client ID e Client Secret da OAuth App. Em **Authentication > URL
    Configuration**, configure a URL do GitHub Pages como Site URL e permita
    também a URL local de desenvolvimento usada para testes.
-3. Execute `supabase/github-comment-management.sql` no SQL Editor. Para um
-   projeto novo, execute primeiro `supabase/schema.sql`; para o projeto de
-   comentários existente, basta aplicar essa migração.
+3. Execute `supabase/schema.sql` e depois
+   `supabase/github-comment-management.sql` no SQL Editor. Essa ordem também
+   vale para projetos existentes; os scripts preservam as colunas das views ao
+   serem reexecutados.
 4. Publique novamente o site. O botão **Entrar com GitHub** inicia a sessão;
    sem login, o formulário continua disponível como antes.
 
@@ -250,15 +251,15 @@ verificada.
 
 Não use a chave `service_role` no site. Os comentários ficam públicos; a tabela
 permite leitura e envio anônimo, mas não edição ou remoção pelos visitantes.
-As fotos também são públicas, limitadas a PNG, JPG ou WebP de até 2 MB. O nome e
-o caminho da foto são lembrados em cookies nesse navegador por um ano; o arquivo
-fica no Storage do Supabase. O responsável pode moderar os comentários pelo
-painel Supabase. Comentários principais são exibidos 15 por página, ordenados
-por curtidas e data; respostas são limitadas a um nível, mostram três itens e
-podem ser expandidas. Curtidas anônimas podem ser desfeitas e são lembradas por
-navegador; limpar os dados locais ou trocar de navegador permite votar novamente.
-Há limites de tamanho; para uma página pública com muito tráfego, pode ser
-necessário acrescentar proteção contra spam e abuso de uploads.
+Fotos de perfil vêm do GitHub somente para comentários vinculados a uma sessão
+autenticada; imagens antigas enviadas por visitantes não são exibidas, e as
+políticas de upload no Storage são removidas pela migração. O responsável pode
+moderar os comentários pelo painel Supabase. Comentários principais são exibidos
+15 por página, ordenados por curtidas e data; respostas são limitadas a um nível,
+mostram três itens e podem ser expandidas. Curtidas anônimas podem ser desfeitas
+e são lembradas por navegador; limpar os dados locais ou trocar de navegador
+permite votar novamente. Para uma página pública com muito tráfego, pode ser
+necessário acrescentar proteção contra spam.
 
 #### Notificações de novos comentários por e-mail
 

@@ -40,6 +40,7 @@ begin
     if new.author_user_id is not null then
       raise exception 'Anonymous comments cannot specify an author account.';
     end if;
+    new.avatar_path := null;
     return new;
   end if;
 
@@ -62,6 +63,7 @@ begin
   end if;
 
   new.name := btrim(github_username);
+  new.avatar_path := null;
   return new;
 end;
 $$;
@@ -79,7 +81,11 @@ select
   c.id,
   c.name,
   c.message,
-  c.avatar_path,
+  case
+    when c.author_user_id is not null
+      then 'https://github.com/' || c.name || '.png'
+    else null
+  end as avatar_path,
   c.parent_id,
   c.created_at,
   count(l.client_id)::integer as like_count,
@@ -93,8 +99,9 @@ grant select on public.top_comment_replies to authenticated;
 grant select on public.comment_reply_counts to authenticated;
 
 revoke all on table public.comments from authenticated;
+revoke insert (avatar_path) on table public.comments from anon;
 grant select on table public.comments to authenticated;
-grant insert (name, message, avatar_path, parent_id, author_user_id)
+grant insert (name, message, parent_id, author_user_id)
   on table public.comments to authenticated;
 grant update (pinned_at) on table public.comments to authenticated;
 grant delete on table public.comments to authenticated;
@@ -135,13 +142,6 @@ create policy "Only Pedro can delete comments"
   using ((select public.is_comment_admin()));
 
 drop policy if exists "Signed-in users can upload comment avatars" on storage.objects;
-create policy "Signed-in users can upload comment avatars"
-  on storage.objects
-  for insert
-  to authenticated
-  with check (
-    bucket_id = 'comment-avatars'
-    and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$'
-  );
+drop policy if exists "Anyone can upload comment avatars" on storage.objects;
 
 notify pgrst, 'reload schema';

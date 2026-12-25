@@ -4,7 +4,9 @@ create table if not exists public.comments (
   message text not null check (char_length(btrim(message)) between 1 and 1000),
   avatar_path text,
   parent_id uuid references public.comments(id) on delete cascade,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  author_user_id uuid references auth.users(id) on delete set null,
+  pinned_at timestamptz
 );
 
 alter table public.comments
@@ -12,6 +14,10 @@ alter table public.comments
 
 alter table public.comments
   add column if not exists parent_id uuid references public.comments(id) on delete cascade;
+
+alter table public.comments
+  add column if not exists author_user_id uuid references auth.users(id) on delete set null,
+  add column if not exists pinned_at timestamptz;
 
 do $$
 begin
@@ -147,10 +153,15 @@ select
   c.id,
   c.name,
   c.message,
-  c.avatar_path,
+  case
+    when c.author_user_id is not null
+      then 'https://github.com/' || c.name || '.png'
+    else null
+  end as avatar_path,
   c.parent_id,
   c.created_at,
-  count(l.client_id)::integer as like_count
+  count(l.client_id)::integer as like_count,
+  c.pinned_at
 from public.comments as c
 left join public.comment_likes as l on l.comment_id = c.id
 group by c.id;
@@ -197,7 +208,7 @@ alter table public.comments enable row level security;
 
 revoke all on table public.comments from anon, authenticated;
 grant select on table public.comments to anon;
-grant insert (name, message, avatar_path, parent_id) on table public.comments to anon;
+grant insert (name, message, parent_id) on table public.comments to anon;
 
 drop policy if exists "Anyone can read comments" on public.comments;
 create policy "Anyone can read comments"
@@ -213,33 +224,6 @@ create policy "Anyone can submit comments"
   to anon
   with check (true);
 
-insert into storage.buckets (
-  id,
-  name,
-  public,
-  file_size_limit,
-  allowed_mime_types
-)
-values (
-  'comment-avatars',
-  'comment-avatars',
-  true,
-  2097152,
-  array['image/jpeg', 'image/png', 'image/webp']
-)
-on conflict (id) do update
-set public = excluded.public,
-    file_size_limit = excluded.file_size_limit,
-    allowed_mime_types = excluded.allowed_mime_types;
-
 drop policy if exists "Anyone can upload comment avatars" on storage.objects;
-create policy "Anyone can upload comment avatars"
-  on storage.objects
-  for insert
-  to anon
-  with check (
-    bucket_id = 'comment-avatars'
-    and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$'
-  );
 
 notify pgrst, 'reload schema';

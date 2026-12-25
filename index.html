@@ -9,30 +9,46 @@
       content="Simulador de computador de bordo de três linhas para Peugeot 206."
     >
     <title data-i18n="title">Computador de bordo 206 — simulador</title>
-    <link rel="stylesheet" href="./style.css?v=149">
-    <script type="module" src="./app.js?v=92"></script>
+    <link rel="stylesheet" href="./style.css?v=151">
+    <script type="module" src="./app.js?v=94"></script>
   </head>
   <body>
     <main class="app">
       <header class="intro">
-        <div class="site-language-picker" id="site-language-picker">
+        <div class="header-actions">
+          <div class="site-language-picker" id="site-language-picker">
+            <button
+              type="button"
+              class="site-language-trigger"
+              id="site-language-trigger"
+              aria-label="Select site language"
+              data-i18n-aria="selectLanguage"
+              aria-expanded="false"
+              aria-controls="site-language-options"
+            ><span id="site-language-current" aria-hidden="true">🇬🇧</span></button>
+            <div
+              class="site-language-options"
+              id="site-language-options"
+              role="group"
+              aria-label="Available languages"
+              data-i18n-aria="availableLanguages"
+              hidden
+            ></div>
+          </div>
           <button
             type="button"
-            class="site-language-trigger"
-            id="site-language-trigger"
-            aria-label="Select site language"
-            data-i18n-aria="selectLanguage"
-            aria-expanded="false"
-            aria-controls="site-language-options"
-          ><span id="site-language-current" aria-hidden="true">🇬🇧</span></button>
-          <div
-            class="site-language-options"
-            id="site-language-options"
-            role="group"
-            aria-label="Available languages"
-            data-i18n-aria="availableLanguages"
-            hidden
-          ></div>
+            class="site-account-trigger"
+            id="comment-github-login"
+            aria-label="Entrar com GitHub para comentar"
+            data-i18n-aria="githubLogin"
+            data-i18n-title="githubLogin"
+            title="Entrar com GitHub para comentar"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.5"></circle>
+              <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
+            </svg>
+          </button>
         </div>
         <p class="eyebrow" data-i18n="project">PROJETO PSA VAN 206</p>
         <h1 data-i18n="heading">Computador de bordo Peugeot 206/207</h1>
@@ -610,9 +626,6 @@
         >
           <h2 id="comments-title" data-i18n="comments">Comentários</h2>
           <div class="comment-auth-controls">
-            <button type="button" id="comment-github-login" data-i18n="githubLogin">
-              Entrar com GitHub
-            </button>
             <button
               type="button"
               id="comment-github-logout"
@@ -643,21 +656,6 @@
                 required
               ></textarea>
             </label>
-            <label>
-              <span data-i18n="avatar">Foto de perfil (opcional)</span>
-              <input
-                id="comment-avatar"
-                name="avatar"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-              >
-            </label>
-            <div class="comment-avatar-preview">
-              <img id="comment-avatar-preview" alt="" hidden>
-              <span id="comment-avatar-preview-status">
-                PNG, JPG ou WebP; até 2 MB.
-              </span>
-            </div>
             <button type="submit" id="comment-submit" data-i18n="sendComment">Enviar comentário</button>
           </form>
           <p id="comments-status" class="comments-status" role="status" aria-live="polite">

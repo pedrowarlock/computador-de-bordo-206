@@ -1,12 +1,9 @@
-import { supabaseCommentsConfig } from "./comments-config.js?v=2";
+import { supabaseCommentsConfig } from "./comments-config.js?v=3";
 import { getSiteLanguage, translate as t } from "./site-language.js";
 
 const form = document.querySelector("#comment-form");
 const nameInput = document.querySelector("#comment-name");
 const messageInput = document.querySelector("#comment-message");
-const avatarInput = document.querySelector("#comment-avatar");
-const avatarPreview = document.querySelector("#comment-avatar-preview");
-const avatarPreviewStatus = document.querySelector("#comment-avatar-preview-status");
 const submitButton = document.querySelector("#comment-submit");
 const commentsStatus = document.querySelector("#comments-status");
 const commentsList = document.querySelector("#comments-list");
@@ -19,21 +16,16 @@ const githubLogoutButton = document.querySelector("#comment-github-logout");
 const authStatus = document.querySelector("#comment-auth-status");
 
 const nameCookie = "psa206-comment-name";
-const avatarCookie = "psa206-comment-avatar";
 const cookiePath = new URL(".", window.location.href).pathname;
 const cookieLifetime = 60 * 60 * 24 * 365;
-const maxAvatarSize = 2 * 1024 * 1024;
 const pageSize = 15;
 const replyPreviewLimit = 3;
 const maxRestRows = 1000;
 const voterIdStorageKey = "psa206-comment-voter-id";
 const likedIdsStorageKey = "psa206-liked-comment-ids";
-const avatarTypes = new Map([
-  ["image/jpeg", "jpg"],
-  ["image/png", "png"],
-  ["image/webp", "webp"],
-]);
-const avatarPathPattern =
+const githubAvatarUrlPattern =
+  /^https:\/\/github\.com\/[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?\.png$/;
+const legacyAvatarPathPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -73,19 +65,14 @@ function removeCookie(name) {
   return readCookie(name) === undefined;
 }
 
-function saveProfile(name, avatarPath) {
-  const nameSaved = writeCookie(nameCookie, name);
-  const avatarSaved = avatarPath
-    ? writeCookie(avatarCookie, avatarPath)
-    : removeCookie(avatarCookie);
-  return nameSaved && avatarSaved;
+function saveProfile(name) {
+  return writeCookie(nameCookie, name);
 }
 
 function createSupabaseConfiguration() {
   const projectUrl = supabaseCommentsConfig.url.trim();
   const anonKey = supabaseCommentsConfig.anonKey.trim();
-  const avatarBucket = supabaseCommentsConfig.avatarBucket.trim();
-  if (!projectUrl || !anonKey || !avatarBucket) {
+  if (!projectUrl || !anonKey) {
     return undefined;
   }
 
@@ -93,13 +80,8 @@ function createSupabaseConfiguration() {
   if (parsedUrl.protocol !== "https:" && parsedUrl.hostname !== "localhost") {
     throw new Error("A URL do Supabase deve usar HTTPS.");
   }
-  if (!/^[a-z0-9-]+$/.test(avatarBucket)) {
-    throw new Error("O nome do bucket de avatares é inválido.");
-  }
-
   return {
     anonKey,
-    avatarBucket,
     origin: parsedUrl.origin,
   };
 }
@@ -111,11 +93,7 @@ if (rememberedName.length <= 50) {
   removeCookie(nameCookie);
 }
 
-let rememberedAvatarPath = readCookie(avatarCookie) ?? "";
-if (!avatarPathPattern.test(rememberedAvatarPath)) {
-  rememberedAvatarPath = "";
-  removeCookie(avatarCookie);
-}
+removeCookie("psa206-comment-avatar");
 
 let supabase;
 let configurationError;
@@ -248,7 +226,6 @@ try {
   clientIdentityError = error;
 }
 
-let previewObjectUrl;
 let currentPage = 1;
 let currentComments = [];
 let topRepliesByParent = new Map();
@@ -260,89 +237,22 @@ let totalTopLevelComments = 0;
 let loadSequence = 0;
 let schemaUpdateRequired = false;
 
-function clearObjectUrl() {
-  if (previewObjectUrl) {
-    URL.revokeObjectURL(previewObjectUrl);
-    previewObjectUrl = undefined;
-  }
-}
-
-function setAvatarPreview(source, status) {
-  clearObjectUrl();
-  if (source) {
-    avatarPreview.src = source;
-    avatarPreview.hidden = false;
-  } else {
-    avatarPreview.removeAttribute("src");
-    avatarPreview.hidden = true;
-  }
-  avatarPreviewStatus.textContent = status;
-}
-
-function publicAvatarUrl(path) {
-  const encodedBucket = encodeURIComponent(supabase.avatarBucket);
-  const encodedPath = encodeURIComponent(path);
-  return new URL(
-    `/storage/v1/object/public/${encodedBucket}/${encodedPath}`,
-    supabase.origin,
-  ).href;
-}
-
-function showRememberedAvatar() {
-  if (rememberedAvatarPath && supabase) {
-    setAvatarPreview(
-      publicAvatarUrl(rememberedAvatarPath),
-      "Foto salva neste navegador. Escolha outra para substituí-la.",
-    );
-  } else {
-    setAvatarPreview(undefined, "PNG, JPG ou WebP; até 2 MB.");
-  }
-}
-
-avatarPreview.addEventListener("error", () => {
-  avatarPreview.hidden = true;
-  avatarPreviewStatus.textContent = "Não foi possível carregar a foto de perfil.";
-});
-
-avatarInput.addEventListener("change", () => {
-  const file = avatarInput.files?.[0];
-  if (!file) {
-    showRememberedAvatar();
-    return;
-  }
-
-  if (!avatarTypes.has(file.type)) {
-    avatarInput.value = "";
-    commentsStatus.textContent = "Escolha uma imagem PNG, JPG ou WebP.";
-    showRememberedAvatar();
-    return;
-  }
-  if (file.size > maxAvatarSize) {
-    avatarInput.value = "";
-    commentsStatus.textContent = "A imagem deve ter no máximo 2 MB.";
-    showRememberedAvatar();
-    return;
-  }
-
-  clearObjectUrl();
-  previewObjectUrl = URL.createObjectURL(file);
-  avatarPreview.src = previewObjectUrl;
-  avatarPreview.hidden = false;
-  avatarPreviewStatus.textContent = `${file.name} selecionada.`;
-  commentsStatus.textContent = "";
-});
-
 function publicAvatarUrlForComment(comment) {
   if (comment.avatar_path === null || comment.avatar_path === undefined) {
     return defaultAvatarUrl;
   }
   if (
     typeof comment.avatar_path !== "string"
-    || !avatarPathPattern.test(comment.avatar_path)
   ) {
-    throw new Error("O Supabase retornou um caminho de foto inválido.");
+    throw new Error("O Supabase retornou uma URL de foto GitHub inválida.");
   }
-  return publicAvatarUrl(comment.avatar_path);
+  if (legacyAvatarPathPattern.test(comment.avatar_path)) {
+    return defaultAvatarUrl;
+  }
+  if (!githubAvatarUrlPattern.test(comment.avatar_path)) {
+    throw new Error("O Supabase retornou uma URL de foto GitHub inválida.");
+  }
+  return comment.avatar_path;
 }
 
 function createCommentAvatar(comment) {
@@ -640,7 +550,6 @@ function createReplyForm(parentComment) {
         name,
         message,
         parentId: parentComment.id,
-        avatarPath: rememberedAvatarPath || null,
       });
     } catch (error) {
       console.error("Não foi possível publicar a resposta.", error);
@@ -651,7 +560,7 @@ function createReplyForm(parentComment) {
       return;
     }
 
-    const profileSaved = saveProfile(name, rememberedAvatarPath);
+    const profileSaved = saveProfile(name);
     replyFormOpenFor = undefined;
     expandedReplyIds.add(parentComment.id);
     commentsStatus.textContent = "Resposta publicada. Atualizando...";
@@ -785,7 +694,8 @@ function githubUsername(user) {
 }
 
 function updateAuthLabels() {
-  githubLoginButton.textContent = t("githubLogin");
+  githubLoginButton.setAttribute("aria-label", t("githubLogin"));
+  githubLoginButton.title = t("githubLogin");
   githubLogoutButton.textContent = t("githubLogout");
   if (!authClient) {
     authStatus.textContent = t("githubLoginUnavailable");
@@ -996,62 +906,24 @@ function compareByLikesAndDate(left, right) {
     || new Date(right.created_at) - new Date(left.created_at);
 }
 
-async function uploadAvatar(file) {
-  const extension = avatarTypes.get(file.type);
-  if (!extension || file.size > maxAvatarSize) {
-    throw new Error("A imagem precisa ser PNG, JPG ou WebP e ter até 2 MB.");
-  }
-
-  const path = `${crypto.randomUUID()}.${extension}`;
-  const target = new URL(
-    `/storage/v1/object/${encodeURIComponent(supabase.avatarBucket)}/${path}`,
-    supabase.origin,
-  );
-  await requestSupabase(target, {
-    method: "POST",
-    headers: { "Content-Type": file.type },
-    body: file,
-  });
-  return path;
-}
-
-async function publishComment({ name, message, parentId, avatarPath, avatarFile }) {
-  let uploadedAvatar = false;
-  if (avatarFile) {
-    avatarPath = await uploadAvatar(avatarFile);
-    uploadedAvatar = true;
-  }
-
+async function publishComment({ name, message, parentId }) {
   const commentRecord = {
     name,
     message,
-    avatar_path: avatarPath ?? null,
     parent_id: parentId ?? null,
   };
   if (authSession) {
     commentRecord.author_user_id = authSession.user.id;
   }
 
-  try {
-    await requestSupabase(apiEndpoint("comments"), {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Prefer: "return=minimal",
-      },
-      body: JSON.stringify(commentRecord),
-    });
-  } catch (error) {
-    if (uploadedAvatar) {
-      throw new Error(
-        `A foto foi enviada, mas o comentário não foi salvo e pode ter ficado sem uso. ${error.message}`,
-        { cause: error },
-      );
-    }
-    throw error;
-  }
-
-  return avatarPath ?? null;
+  await requestSupabase(apiEndpoint("comments"), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify(commentRecord),
+  });
 }
 
 function showLoadError(error) {
@@ -1089,7 +961,6 @@ if (!supabase) {
     : "Comentários ainda não configurados. O administrador precisa conectar o Supabase.";
 } else {
   submitButton.disabled = true;
-  showRememberedAvatar();
   githubLoginButton.disabled = !authClient;
   if (!authClient) {
     updateAuthLabels();
@@ -1161,27 +1032,13 @@ if (!supabase) {
       return;
     }
 
-    const selectedAvatar = avatarInput.files?.[0];
-    if (
-      selectedAvatar
-      && (!avatarTypes.has(selectedAvatar.type) || selectedAvatar.size > maxAvatarSize)
-    ) {
-      commentsStatus.textContent = "Escolha uma imagem PNG, JPG ou WebP de até 2 MB.";
-      return;
-    }
-
     submitButton.disabled = true;
-    let avatarPath = rememberedAvatarPath || null;
     try {
-      commentsStatus.textContent = selectedAvatar
-        ? "Enviando foto de perfil..."
-        : "Enviando comentário...";
-      avatarPath = await publishComment({
+      commentsStatus.textContent = "Enviando comentário...";
+      await publishComment({
         name,
         message,
         parentId: null,
-        avatarPath,
-        avatarFile: selectedAvatar,
       });
     } catch (error) {
       console.error("Não foi possível publicar o comentário.", error);
@@ -1198,9 +1055,7 @@ if (!supabase) {
 
     form.reset();
     nameInput.value = name;
-    rememberedAvatarPath = avatarPath ?? "";
-    const profileSaved = saveProfile(name, rememberedAvatarPath);
-    showRememberedAvatar();
+    const profileSaved = saveProfile(name);
     currentPage = 1;
     replyFormOpenFor = undefined;
     commentsStatus.textContent = "Comentário publicado. Atualizando a lista...";

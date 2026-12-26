@@ -9,13 +9,30 @@
       content="Simulador de computador de bordo de três linhas para Peugeot 206."
     >
     <title data-i18n="title">Computador de bordo 206 — simulador</title>
-    <link rel="stylesheet" href="./style.css?v=155">
-    <script type="module" src="./app.js?v=96"></script>
+    <link rel="stylesheet" href="./style.css?v=159">
+    <script type="module" src="./app.js?v=97"></script>
   </head>
   <body>
     <main class="app">
       <header class="intro">
         <div class="header-actions">
+          <button
+            type="button"
+            class="site-theme-trigger"
+            id="site-theme-toggle"
+            aria-label="Alternar modo claro/escuro"
+            data-i18n-aria="toggleTheme"
+            data-i18n-title="toggleTheme"
+            title="Alternar modo claro/escuro"
+          >
+            <svg class="site-theme-icon site-theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+            </svg>
+            <svg class="site-theme-icon site-theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.2 15.1A8.6 8.6 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z"></path>
+            </svg>
+          </button>
           <div class="site-language-picker" id="site-language-picker">
             <button
               type="button"
@@ -44,8 +61,6 @@
               data-i18n-aria="githubLogin"
               data-i18n-title="githubLogin"
               title="Entrar com GitHub para comentar"
-              aria-expanded="false"
-              aria-controls="site-account-menu"
             >
               <img id="comment-github-avatar" alt="" hidden>
               <svg id="comment-github-default-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -53,26 +68,22 @@
                 <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
               </svg>
             </button>
-            <div
-              class="site-account-menu"
-              id="site-account-menu"
-              role="group"
-              aria-label="Opções da conta"
-              data-i18n-aria="accountOptions"
+            <button
+              type="button"
+              class="site-logout-trigger"
+              id="comment-github-logout"
+              aria-label="Sair"
+              data-i18n-aria="githubLogout"
+              data-i18n-title="githubLogout"
+              title="Sair"
               hidden
             >
-              <label class="site-account-theme">
-                <span data-i18n="darkMode">Modo escuro</span>
-                <input id="site-dark-mode" type="checkbox" role="switch" checked>
-                <span class="site-theme-switch" aria-hidden="true"></span>
-              </label>
-              <button
-                type="button"
-                id="comment-github-logout"
-                data-i18n="githubLogout"
-                hidden
-              >Sair</button>
-            </div>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 17l5-5-5-5"></path>
+                <path d="M15 12H3"></path>
+                <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path>
+              </svg>
+            </button>
           </div>
         </div>
         <p class="eyebrow" data-i18n="project">PROJETO PSA VAN 206</p>

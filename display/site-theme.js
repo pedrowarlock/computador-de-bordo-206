@@ -1,6 +1,6 @@
 const themeCookie = "psa206-site-theme";
 const themeCookieLifetime = 60 * 60 * 24 * 365;
-const darkModeToggle = document.querySelector("#site-dark-mode");
+const themeToggleButton = document.querySelector("#site-theme-toggle");
 
 function readThemePreference() {
   const prefix = `${themeCookie}=`;
@@ -14,7 +14,7 @@ function readThemePreference() {
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  darkModeToggle.checked = theme === "dark";
+  themeToggleButton.setAttribute("aria-pressed", String(theme === "dark"));
 }
 
 function saveThemePreference(theme) {
@@ -26,8 +26,9 @@ function saveThemePreference(theme) {
 
 applyTheme(readThemePreference());
 
-darkModeToggle.addEventListener("change", () => {
-  const theme = darkModeToggle.checked ? "dark" : "light";
+themeToggleButton.addEventListener("click", () => {
+  const theme =
+    document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   applyTheme(theme);
   saveThemePreference(theme);
 });

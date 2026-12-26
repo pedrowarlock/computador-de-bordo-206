@@ -240,8 +240,9 @@ ou para usar os controles administrativos:
    vale para projetos existentes; os scripts preservam as colunas das views ao
    serem reexecutados.
 4. Publique novamente o site. O ícone de usuário ao lado do seletor de idioma
-   inicia o login; depois de entrar, ele mostra a foto do GitHub e abre opções
-   para alternar o tema claro/escuro ou sair. Sem login, o formulário continua
+   inicia o login; depois de entrar, a foto do GitHub preenche esse círculo e um
+   botão separado permite sair. O botão de tema fica à esquerda da bandeira e
+   alterna entre os modos claro e escuro. Sem login, o formulário continua
    disponível como antes.
 
 A conta administrativa é verificada no banco pelo ID numérico imutável do
@@ -267,7 +268,7 @@ necessário acrescentar proteção contra spam.
 #### Notificações de novos comentários por e-mail
 
 O projeto inclui uma Supabase Edge Function que envia uma notificação para
-`pedro.pinheiro000@htomail.com` quando alguém publica um comentário ou uma
+`pedro.pinheiro000@hotmail.com` quando alguém publica um comentário ou uma
 resposta. O envio usa a API do Resend; o texto do comentário e o nome do autor
 são enviados a esse provedor para compor o e-mail. A integração só começa a
 funcionar depois de configuradas as credenciais e instalados o gatilho e a
@@ -275,7 +276,7 @@ função no projeto Supabase:
 
 1. No Resend, crie uma API key e verifique um domínio para o endereço remetente.
    No Supabase, em **Edge Function Secrets**, defina `RESEND_API_KEY`,
-   `COMMENT_NOTIFICATION_TO` como `pedro.pinheiro000@htomail.com` e
+   `COMMENT_NOTIFICATION_TO` como `pedro.pinheiro000@hotmail.com` e
    `COMMENT_NOTIFICATION_FROM` como um remetente desse domínio verificado, por
    exemplo `Computador de bordo 206 <avisos@seu-dominio.com>`.
 2. Gere um segredo aleatório forte (por exemplo, `openssl rand -hex 32`). No

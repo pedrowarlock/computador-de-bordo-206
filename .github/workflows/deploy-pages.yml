@@ -33,7 +33,7 @@ jobs:
           mkdir -p _site/display
           cp index.html _site/
           cp sprite-textos.png RD4.png cd.png _site/
-          cp display/app.js display/alerts.js display/alert-translations.js display/site-language.js display/card-movement.js display/comments.js display/comments-config.js display/style.css _site/display/
+          cp display/app.js display/alerts.js display/alert-translations.js display/site-language.js display/site-theme.js display/card-movement.js display/comments.js display/comments-config.js display/style.css _site/display/
           cp -R display/assets _site/display/
 
       - name: Upload simulator

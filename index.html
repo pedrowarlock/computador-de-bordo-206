@@ -9,8 +9,8 @@
       content="Simulador de computador de bordo de três linhas para Peugeot 206."
     >
     <title data-i18n="title">Computador de bordo 206 — simulador</title>
-    <link rel="stylesheet" href="./style.css?v=151">
-    <script type="module" src="./app.js?v=94"></script>
+    <link rel="stylesheet" href="./style.css?v=155">
+    <script type="module" src="./app.js?v=96"></script>
   </head>
   <body>
     <main class="app">
@@ -35,20 +35,45 @@
               hidden
             ></div>
           </div>
-          <button
-            type="button"
-            class="site-account-trigger"
-            id="comment-github-login"
-            aria-label="Entrar com GitHub para comentar"
-            data-i18n-aria="githubLogin"
-            data-i18n-title="githubLogin"
-            title="Entrar com GitHub para comentar"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="8" r="3.5"></circle>
-              <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
-            </svg>
-          </button>
+          <div class="site-account" id="site-account">
+            <button
+              type="button"
+              class="site-account-trigger"
+              id="comment-github-login"
+              aria-label="Entrar com GitHub para comentar"
+              data-i18n-aria="githubLogin"
+              data-i18n-title="githubLogin"
+              title="Entrar com GitHub para comentar"
+              aria-expanded="false"
+              aria-controls="site-account-menu"
+            >
+              <img id="comment-github-avatar" alt="" hidden>
+              <svg id="comment-github-default-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="3.5"></circle>
+                <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
+              </svg>
+            </button>
+            <div
+              class="site-account-menu"
+              id="site-account-menu"
+              role="group"
+              aria-label="Opções da conta"
+              data-i18n-aria="accountOptions"
+              hidden
+            >
+              <label class="site-account-theme">
+                <span data-i18n="darkMode">Modo escuro</span>
+                <input id="site-dark-mode" type="checkbox" role="switch" checked>
+                <span class="site-theme-switch" aria-hidden="true"></span>
+              </label>
+              <button
+                type="button"
+                id="comment-github-logout"
+                data-i18n="githubLogout"
+                hidden
+              >Sair</button>
+            </div>
+          </div>
         </div>
         <p class="eyebrow" data-i18n="project">PROJETO PSA VAN 206</p>
         <h1 data-i18n="heading">Computador de bordo Peugeot 206/207</h1>
@@ -626,12 +651,6 @@
         >
           <h2 id="comments-title" data-i18n="comments">Comentários</h2>
           <div class="comment-auth-controls">
-            <button
-              type="button"
-              id="comment-github-logout"
-              data-i18n="githubLogout"
-              hidden
-            >Sair</button>
             <span id="comment-auth-status" role="status" aria-live="polite"></span>
           </div>
           <form id="comment-form" class="comment-form">

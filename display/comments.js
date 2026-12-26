@@ -1,5 +1,5 @@
 import { supabaseCommentsConfig } from "./comments-config.js?v=3";
-import { getSiteLanguage, translate as t } from "./site-language.js";
+import { getSiteLanguage, translate as t } from "./site-language.js?v=3";
 
 const form = document.querySelector("#comment-form");
 const nameInput = document.querySelector("#comment-name");
@@ -13,6 +13,10 @@ const nextPageButton = document.querySelector("#comments-next");
 const pageStatus = document.querySelector("#comments-page-status");
 const githubLoginButton = document.querySelector("#comment-github-login");
 const githubLogoutButton = document.querySelector("#comment-github-logout");
+const githubAvatarImage = document.querySelector("#comment-github-avatar");
+const githubDefaultIcon = document.querySelector("#comment-github-default-icon");
+const accountMenu = document.querySelector("#site-account-menu");
+const accountRoot = document.querySelector("#site-account");
 const authStatus = document.querySelector("#comment-auth-status");
 
 const nameCookie = "psa206-comment-name";
@@ -108,6 +112,7 @@ let authClient;
 let authSession;
 let authInitializationError;
 let isCommentAdmin = false;
+let accountMenuOpen = false;
 if (supabase) {
   try {
     const { createClient } = await import(
@@ -694,8 +699,9 @@ function githubUsername(user) {
 }
 
 function updateAuthLabels() {
-  githubLoginButton.setAttribute("aria-label", t("githubLogin"));
-  githubLoginButton.title = t("githubLogin");
+  const accountLabel = authSession ? t("accountOptions") : t("githubLogin");
+  githubLoginButton.setAttribute("aria-label", accountLabel);
+  githubLoginButton.title = accountLabel;
   githubLogoutButton.textContent = t("githubLogout");
   if (!authClient) {
     authStatus.textContent = t("githubLoginUnavailable");
@@ -710,12 +716,84 @@ function updateAuthLabels() {
   renderComments();
 }
 
+function updateGithubAvatar(user) {
+  const avatarUrl = user?.user_metadata?.avatar_url;
+  let trustedAvatarUrl;
+  if (typeof avatarUrl === "string") {
+    try {
+      const parsedUrl = new URL(avatarUrl);
+      if (
+        parsedUrl.protocol === "https:"
+        && parsedUrl.hostname === "avatars.githubusercontent.com"
+      ) {
+        trustedAvatarUrl = parsedUrl.href;
+      }
+    } catch (error) {
+      console.warn("A URL da foto do perfil GitHub é inválida.", error);
+    }
+  }
+
+  if (!trustedAvatarUrl) {
+    githubAvatarImage.removeAttribute("src");
+    githubAvatarImage.hidden = true;
+    githubDefaultIcon.hidden = false;
+    return;
+  }
+
+  githubAvatarImage.src = trustedAvatarUrl;
+  githubAvatarImage.hidden = false;
+  githubDefaultIcon.hidden = true;
+}
+
+function closeAccountMenu() {
+  accountMenuOpen = false;
+  accountMenu.hidden = true;
+  githubLoginButton.setAttribute("aria-expanded", "false");
+}
+
+function toggleAccountMenu() {
+  if (!authSession) {
+    return;
+  }
+  accountMenuOpen = !accountMenuOpen;
+  accountMenu.hidden = !accountMenuOpen;
+  githubLoginButton.setAttribute("aria-expanded", String(accountMenuOpen));
+}
+
+githubAvatarImage.addEventListener("error", () => {
+  githubAvatarImage.removeAttribute("src");
+  githubAvatarImage.hidden = true;
+  githubDefaultIcon.hidden = false;
+});
+
+githubLoginButton.addEventListener("click", () => {
+  if (authSession) {
+    toggleAccountMenu();
+  }
+});
+
+document.addEventListener("pointerdown", (event) => {
+  if (!accountRoot.contains(event.target)) {
+    closeAccountMenu();
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && accountMenuOpen) {
+    closeAccountMenu();
+    githubLoginButton.focus();
+  }
+});
+
 async function updateAuthControls(session) {
   authSession = session;
   isCommentAdmin = false;
-  githubLoginButton.hidden = Boolean(session) || !authClient;
+  githubLoginButton.hidden = !authClient;
   githubLoginButton.disabled = !authClient;
   githubLogoutButton.hidden = !session;
+  accountMenu.hidden = !session || !accountMenuOpen;
+  githubLoginButton.setAttribute("aria-expanded", String(accountMenuOpen));
+  updateGithubAvatar(session?.user);
   nameInput.readOnly = Boolean(session);
 
   if (session) {
@@ -966,6 +1044,9 @@ if (!supabase) {
     updateAuthLabels();
   } else {
     githubLoginButton.addEventListener("click", async () => {
+      if (authSession) {
+        return;
+      }
       githubLoginButton.disabled = true;
       authStatus.textContent = t("githubLoginRedirect");
       try {
@@ -988,6 +1069,7 @@ if (!supabase) {
 
     githubLogoutButton.addEventListener("click", async () => {
       githubLogoutButton.disabled = true;
+      closeAccountMenu();
       try {
         const { error } = await authClient.auth.signOut();
         if (error) {
@@ -1009,6 +1091,9 @@ if (!supabase) {
 
     authClient.auth.onAuthStateChange((_event, session) => {
       authSession = session;
+      if (!session) {
+        closeAccountMenu();
+      }
       queueMicrotask(async () => {
         try {
           await updateAuthControls(session);

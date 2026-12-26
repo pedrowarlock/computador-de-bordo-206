@@ -83,7 +83,8 @@ o ponteiro; com a alça focada, ↑/↓ reorganizam os cards na coluna e ←/→
 transferem o card para a outra coluna. As posições e configurações do simulador
 (telas, unidades, data/hora, rádio, áudio, volume, CD, portas e valores de
 demonstração) são salvas em cookies por um ano. Comentários ocupa a largura das
-duas colunas e não pode ser movido.
+duas colunas e não pode ser movido. A preferência de tema claro/escuro também é
+mantida por um ano.
 Os controles de volume `+`/`−` ficam ao lado da imagem, ligados por linhas à
 parte traseira das pás. Com o CD selecionado, a reprodução simulada começa
 automaticamente na faixa 1; `<<`/`>>` avançam ou retrocedem as faixas. Durante a
@@ -238,8 +239,10 @@ ou para usar os controles administrativos:
    `supabase/github-comment-management.sql` no SQL Editor. Essa ordem também
    vale para projetos existentes; os scripts preservam as colunas das views ao
    serem reexecutados.
-4. Publique novamente o site. O botão **Entrar com GitHub** inicia a sessão;
-   sem login, o formulário continua disponível como antes.
+4. Publique novamente o site. O ícone de usuário ao lado do seletor de idioma
+   inicia o login; depois de entrar, ele mostra a foto do GitHub e abre opções
+   para alternar o tema claro/escuro ou sair. Sem login, o formulário continua
+   disponível como antes.
 
 A conta administrativa é verificada no banco pelo ID numérico imutável do
 GitHub da conta `PedroWarlock` (2616950), não pelo nome de usuário informado no

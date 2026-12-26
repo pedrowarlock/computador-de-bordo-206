@@ -939,6 +939,11 @@ h1 {
   font-size: 0.78rem;
 }
 
+.comment-form label[hidden],
+.reply-form label[hidden] {
+  display: none;
+}
+
 .comment-form input,
 .comment-form textarea,
 .reply-form input,

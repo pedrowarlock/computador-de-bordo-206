@@ -210,10 +210,12 @@ opcional com `pip install -e ".[qr-generation]"` e execute
 
 ### Comentários persistentes
 
-Visitantes podem comentar sem login usando nome e mensagem. O formulário não
-aceita imagens: comentários de visitantes usam um avatar genérico, e os de
-usuários conectados exibem a foto pública do perfil GitHub. Como o GitHub Pages
-não armazena comentários, eles usam um projeto Supabase. Para ativar o serviço:
+Visitantes podem comentar sem login informando nome e mensagem. Usuários
+conectados têm o nome preenchido pela identidade GitHub e não precisam informar
+um nome manualmente. O formulário não aceita imagens: comentários de visitantes
+usam um avatar genérico, e os de usuários conectados exibem a foto pública do
+perfil GitHub. Como o GitHub Pages não armazena comentários, eles usam um
+projeto Supabase. Para ativar o serviço:
 
 1. Crie um projeto Supabase e execute `supabase/schema.sql` no SQL Editor. Se os
    comentários já estiverem ativos, execute o arquivo novamente para adicionar

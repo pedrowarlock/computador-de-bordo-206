@@ -3,6 +3,7 @@ import { getSiteLanguage, translate as t } from "./site-language.js?v=4";
 
 const form = document.querySelector("#comment-form");
 const nameInput = document.querySelector("#comment-name");
+const nameField = document.querySelector("#comment-name-field");
 const messageInput = document.querySelector("#comment-message");
 const submitButton = document.querySelector("#comment-submit");
 const commentsStatus = document.querySelector("#comments-status");
@@ -514,9 +515,11 @@ function createReplyForm(parentComment) {
   const replyName = document.createElement("input");
   replyName.type = "text";
   replyName.maxLength = 50;
-  replyName.required = true;
-  replyName.value = nameInput.value.trim() || readCookie(nameCookie) || "";
-  replyName.readOnly = Boolean(authSession);
+  replyName.required = !authSession;
+  replyName.value = authSession
+    ? githubUsername(authSession.user) || "GitHub"
+    : nameInput.value.trim() || readCookie(nameCookie) || "";
+  nameLabel.hidden = Boolean(authSession);
   nameLabel.append(replyName);
 
   const messageLabel = document.createElement("label");
@@ -539,7 +542,9 @@ function createReplyForm(parentComment) {
 
   replyForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const name = replyName.value.trim();
+    const name = authSession
+      ? githubUsername(authSession.user) || "GitHub"
+      : replyName.value.trim();
     const message = replyMessage.value.trim();
     if (!name || name.length > 50 || !message || message.length > 1000) {
       replyStatus.textContent = "Informe um nome e uma resposta de até 1000 caracteres.";
@@ -760,13 +765,12 @@ async function updateAuthControls(session) {
   githubLoginButton.disabled = !authClient;
   githubLogoutButton.hidden = !session;
   updateGithubAvatar(session?.user);
+  nameField.hidden = Boolean(session);
+  nameInput.required = !session;
   nameInput.readOnly = Boolean(session);
 
   if (session) {
-    const name = githubUsername(session.user);
-    if (name) {
-      nameInput.value = name;
-    }
+    nameInput.value = githubUsername(session.user) || "GitHub";
     try {
       const response = await requestSupabase(
         apiEndpoint("rpc/is_comment_admin"),
@@ -1070,7 +1074,9 @@ if (!supabase) {
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const name = nameInput.value.trim();
+    const name = authSession
+      ? githubUsername(authSession.user) || "GitHub"
+      : nameInput.value.trim();
     const message = messageInput.value.trim();
 
     if (!name || name.length > 50 || !message || message.length > 1000) {

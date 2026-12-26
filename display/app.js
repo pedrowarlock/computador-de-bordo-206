@@ -2,7 +2,7 @@ import { alerts } from "./alerts.js";
 import { alertTranslations } from "./alert-translations.js";
 import "./site-theme.js?v=2";
 import { translate as t } from "./site-language.js?v=4";
-import "./comments.js?v=10";
+import "./comments.js?v=11";
 import "./card-movement.js?v=8";
 
 const pixPayloadResponse = await fetch("./assets/pix-payload.txt");

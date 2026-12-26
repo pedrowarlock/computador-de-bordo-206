@@ -158,8 +158,9 @@ permanece dentro da área do LCD. Quatro controles on/off definem o estado
 demonstrativo das portas; durante o alerta de porta aberta, a ilustração em
 pixel art combina as portas selecionadas, inclusive quando várias estão
 abertas. A tabela 524 não identifica quais portas estão abertas, então esses
-estados não representam o estado real do veículo. Os dois símbolos diagonais
-do atlas `sprite-textos.png` são posicionados nos lados correspondentes do carro.
+estados não representam o estado real do veículo. Os símbolos diagonais das
+portas são extraídos do atlas `sprite-textos.png` em tamanho nativo de 14 × 14
+pixels e posicionados nos lados correspondentes do carro.
 O botão “Exibir porta aberta” mostra o alerta imediatamente por 5 segundos
 somente quando pelo menos uma porta está aberta; sem portas abertas, o alerta
 não é iniciado. Se a sequência estiver em andamento, ela é interrompida quando

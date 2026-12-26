@@ -486,27 +486,25 @@ h1 {
 .door-open-door {
   position: absolute;
   z-index: 1;
-  width: 44%;
-  height: 30%;
 }
 
 .door-open-front-left {
-  top: 18%;
-  left: -28%;
+  top: 40%;
+  left: 3%;
 }
 
 .door-open-front-right {
-  top: 18%;
-  right: -28%;
+  top: 40%;
+  right: 3%;
 }
 
 .door-open-rear-left {
   bottom: 18%;
-  left: -28%;
+  left: 3%;
 }
 
 .door-open-rear-right {
-  right: -28%;
+  right: 3%;
   bottom: 18%;
 }
 

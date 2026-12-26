@@ -153,6 +153,7 @@ const spriteUppercaseAccents = [
 const {
   glyphs: spriteGlyphs,
   icons: spriteIcons,
+  doorBounds,
   cdDiscBounds,
 } = await loadSpriteFont(lcd);
 cdElements.disc.style.width =
@@ -1144,7 +1145,7 @@ function currentValues() {
 
 async function loadSpriteFont(display) {
   const image = new Image();
-  image.src = new URL("../sprite-textos.png", import.meta.url);
+  image.src = new URL("../sprite-textos.png?v=2", import.meta.url);
   if (!image.complete) {
     try {
       await new Promise((resolve, reject) => {
@@ -1356,11 +1357,26 @@ async function loadSpriteFont(display) {
     right: 1600,
     bottom: 1220,
   });
+  const doorLeftBounds = getBoundsInRegion({
+    left: 136,
+    top: 990,
+    right: 399,
+    bottom: 1260,
+  });
+  const doorRightBounds = getBoundsInRegion({
+    left: 430,
+    top: 990,
+    right: 694,
+    bottom: 1260,
+  });
   if (!cdPlayingBounds || !cdPausedBounds) {
     throw new Error("Não foi possível localizar os dois sprites de CD em sprite-textos.png.");
   }
+  if (!doorLeftBounds || !doorRightBounds) {
+    throw new Error("Não foi possível localizar os sprites das portas em sprite-textos.png.");
+  }
 
-  // These atlas bounds exclude the cell borders around the car, doors, and CD frames.
+  // These atlas bounds exclude the cell borders around the car and CD frames.
   const icons = {
     radar: createMaskDataUrl(getBounds(5, 10)),
     fuel: createMaskDataUrl(getBounds(5, 12)),
@@ -1369,16 +1385,16 @@ async function loadSpriteFont(display) {
     car: createMaskDataUrl(
       getBoundsInRegion({ left: 724, top: 988, right: 1008, bottom: 1430 }),
     ),
-    "door-left": createMaskDataUrl(
-      getBoundsInRegion({ left: 136, top: 990, right: 399, bottom: 1260 }),
-    ),
-    "door-right": createMaskDataUrl(
-      getBoundsInRegion({ left: 430, top: 990, right: 694, bottom: 1260 }),
-    ),
+    doorLeft: createMaskDataUrl(doorLeftBounds),
+    doorRight: createMaskDataUrl(doorRightBounds),
   };
   return {
     glyphs,
     icons,
+    doorBounds: {
+      doorLeft: { width: doorLeftBounds.width, height: doorLeftBounds.height },
+      doorRight: { width: doorRightBounds.width, height: doorRightBounds.height },
+    },
     cdDiscBounds: {
       width: Math.max(cdPlayingBounds.width, cdPausedBounds.width),
       height: Math.max(cdPlayingBounds.height, cdPausedBounds.height),
@@ -2336,10 +2352,10 @@ const doorLabels = {
   "rear-right": "rearRight",
 };
 const doorSpriteByPosition = {
-  "front-left": "door-left",
-  "front-right": "door-right",
-  "rear-left": "door-left",
-  "rear-right": "door-right",
+  "front-left": "doorLeft",
+  "front-right": "doorRight",
+  "rear-left": "doorLeft",
+  "rear-right": "doorRight",
 };
 const doorPositions = Object.keys(doorLabels);
 
@@ -2365,11 +2381,15 @@ function createDoorSprite(openDoors) {
     const door = document.createElement("span");
     door.className = `door-open-door door-open-${position} sprite-icon-mask`;
     door.setAttribute("aria-hidden", "true");
-    const sprite = spriteIcons[doorSpriteByPosition[position]];
-    if (!sprite) {
+    const spriteKey = doorSpriteByPosition[position];
+    const sprite = spriteIcons[spriteKey];
+    const bounds = doorBounds[spriteKey];
+    if (!sprite || !bounds) {
       throw new Error(`Sprite de porta não carregado: ${position}`);
     }
     door.style.setProperty("--sprite-icon-mask", `url("${sprite}")`);
+    door.style.width = `${bounds.width}px`;
+    door.style.height = `${bounds.height}px`;
     return door;
   });
   doorOpenVisual.replaceChildren(car, ...doors);
